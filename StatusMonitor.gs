@@ -1,158 +1,243 @@
 /**
  * Monitors the "Data" sheet for "Solved" status in Column J.
- * Sends an email to the store and marks it as notified in Column Z.
- * * * * OFFICE HOURS LOGIC:
- * This script will only send emails between 10:00 AM and 7:00 PM.
- * * * * SETUP INSTRUCTIONS:
- * 1. RUN 'markExistingAsSent' ONCE to prevent old rows from sending emails.
+ * Groups multiple unsent "Solved" tickets for the same store into ONE email,
+ * then marks all included rows as "SENT" in Column Z.
+ *
+ * OFFICE HOURS LOGIC:
+ * Only sends emails between 10:00 AM and 8:00 PM (Project Timezone).
+ *
+ * SETUP INSTRUCTIONS:
+ * 1. Run 'markExistingAsSent' ONCE if starting fresh on an existing sheet.
  * 2. Go to Triggers (Clock icon on the left).
- * 3. Add a new trigger for 'checkStatusAndNotify'.
- * 4. Set it to 'Time-driven' -> 'Minutes timer' -> 'Every 30 minutes'.
+ * 3. Add a trigger for 'checkStatusAndNotify' -> Time-driven -> Every 30 minutes.
  */
 function checkStatusAndNotify() {
   // --- OFFICE HOURS CHECK ---
   const now = new Date();
   const currentHour = now.getHours();
-  
-  // Define office hours (10 corresponds to 10 AM, 19 corresponds to 7 PM)
-  const startHour = 10;
-  const endHour = 19;
+  const startHour = 10; // 10 AM
+  const endHour = 20;   // 8 PM
 
-  // If the trigger runs outside these hours, it exits immediately
   if (currentHour < startHour || currentHour >= endHour) {
     console.log("Outside of office hours (" + currentHour + ":00). Skipping status check.");
     return;
   }
 
-  const spreadsheetId = "yor Google SheetID";
-  const ss = SpreadsheetApp.openById(spreadsheetId);
-  const dataSheet = ss.getSheetByName("Data");
-  
-  if (!dataSheet) {
-    console.error("Sheet 'Data' not found.");
+  // Prevent overlapping trigger runs from sending duplicate emails
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    console.warn("Another instance is currently running. Skipping.");
     return;
   }
 
-  // Settings
-  const statusColumn = 10;    // Column J
-  const storeColumn = 2;     // Column B
-  const issueColumn = 7;     // Column G
-  const notifiedColumn = 26; // Column Z
+  try {
+    const spreadsheetId = "1oHeb_Vm2MyGo3h-pkRW9eTnd7IvgHlnmCctb-gJdPoI";
+    const ss = SpreadsheetApp.openById(spreadsheetId);
+    const dataSheet = ss.getSheetByName("Data");
 
-  // Email Map
-  const storeEmailMap = {
-    "Store A": "store_a@[MASKED]",
-    "Store B": "store_b@[MASKED]",
-    "Store C": "store_c@[MASKED]",
-    "Store D": "store_d@[MASKED]",
-    "Store E": "store_e@[MASKED]",
-    "Store F": "store_f@[MASKED]",
-    "Store G": "store_g@[MASKED]",
-    "Store H": "store_h@[MASKED]",
-    "Store I": "store_i@[MASKED]",
-    "Store J": "store_j@[MASKED]",
-    "Store K": "store_k@[MASKED]",
-    "Store L": "store_l@[MASKED]",
-    "Store M": "store_m@[MASKED]",
-    "Store N": "store_n@[MASKED]",
-    "Store O": "store_o@[MASKED]",
-    "Store P": "store_p@[MASKED]",
-    "Store Q": "store_q@[MASKED]",
-    "Store R": "store_r@[MASKED]",
-    "Store S": "store_s@[MASKED]",
-    "Store T": "store_t@[MASKED]",
-    "Store U": "store_u@[MASKED]",
-    "Store V": "store_v@[MASKED]",
-    "Store W": "store_w@[MASKED]",
-    "Store X": "store_x@[MASKED]",
-    "Store Y": "store_y@[MASKED]",
-    "Store Z": "store_z@[MASKED]",
-    "Store AA": "store_aa@[MASKED]",
-    "Store AB": "store_ab@[MASKED]",
-    "Store AC": "store_ac@[MASKED]",
-    "Store AD": "store_ad@[MASKED]",
-    "Store AE": "store_ae@[MASKED]",
-    "Store AF": "store_af@[MASKED]",
-    "Store AG": "store_ag@[MASKED]",
-    "Store AH": "store_ah@[MASKED]",
-    "Store AI": "store_ai@[MASKED]",
-    "Store AJ": "store_aj@[MASKED]",
-    "Store AK": "store_ak@[MASKED]",
-    "Store AL": "store_al@[MASKED]",
-    "Store AM": "store_am@[MASKED]",
-    "Store AN": "store_an@[MASKED]"
-  };
+    if (!dataSheet) {
+      console.error("Sheet 'Data' not found.");
+      return;
+    }
 
-  const lastRow = dataSheet.getLastRow();
-  if (lastRow < 2) return; 
+    // Column Settings
+    const storeColumn = 2;     // Column B
+    const issueColumn = 7;     // Column G
+    const statusColumn = 10;   // Column J
+    const notifiedColumn = 26; // Column Z
 
-  // FIXED: Using getDataRange().getValues() reads the direct raw database values, 
-  // bypassing active slicers, filters, or hidden UI rows entirely.
-  const fullDataRange = dataSheet.getRange(2, 1, lastRow - 1, notifiedColumn);
-  const values = fullDataRange.getValues();
+    const lastRow = dataSheet.getLastRow();
+    if (lastRow < 2) return;
 
-  values.forEach((row, index) => {
-    const actualRowIndex = index + 2;
-    const storeName = row[storeColumn - 1];
-    const status = row[statusColumn - 1];
-    const issueDescription = row[issueColumn - 1];
-    const alreadyNotified = row[notifiedColumn - 1];
+    const numRows = lastRow - 1;
 
-    if (status && status.toString().trim().toLowerCase() === "solved" && !alreadyNotified) {
-      const email = storeEmailMap[storeName];
+    // 1. Read ONLY Column J (Status) and Column Z (Notified) for fast scanning
+    const statuses = dataSheet.getRange(2, statusColumn, numRows, 1).getValues();
+    const notified = dataSheet.getRange(2, notifiedColumn, numRows, 1).getValues();
 
-      if (email && email.includes("@")) {
-        try {
-          MailApp.sendEmail({
-            to: email,
-            cc: "[MASKED]",
-            subject: "Update: Your Issue has been Solved - " + storeName,
-            body: "Hello " + storeName + " Team,\n\n" +
-                  "We are pleased to inform you that your reported issue has been marked as SOLVED.\n\n" +
-                  "--- ISSUE DETAILS ---\n" +
-                  "Description: " + issueDescription + "\n" +
-                  "Status: Solved\n\n" +
-                  "If you require further assistance regarding this matter, please feel free to contact us.\n\n" +
-                  "Thanks & Regards\n" +
-                  "Team Support\n" +
-                  "[PHONE MASKED] | [PHONE MASKED] | [PHONE MASKED]"
-          });
+    const rowsToProcess = [];
+    for (let i = 0; i < numRows; i++) {
+      const status = String(statuses[i][0] || "").trim().toLowerCase();
+      const alreadyNotified = String(notified[i][0] || "").trim();
 
-          // Mark as notified in Column Z
-          dataSheet.getRange(actualRowIndex, notifiedColumn).setValue("SENT");
-          console.log("Email sent to " + storeName + " for row " + actualRowIndex);
-          
-          // Force immediate save to prevent background thread conflicts
-          SpreadsheetApp.flush();
-        } catch (err) {
-          console.error("Failed to send email for row " + actualRowIndex + ": " + err);
-        }
+      if (status === "solved" && !alreadyNotified) {
+        rowsToProcess.push(i + 2); // Actual sheet row number
       }
     }
-  });
+
+    if (rowsToProcess.length === 0) {
+      console.log("No new Solved rows to notify.");
+      return;
+    }
+
+    // 2. Group unsent Solved tickets by Store Name
+    const groupedByStore = {};
+    rowsToProcess.forEach(rowNum => {
+      const storeName = String(dataSheet.getRange(rowNum, storeColumn).getValue() || "").trim();
+      const issueDescription = String(dataSheet.getRange(rowNum, issueColumn).getValue() || "").trim();
+      const email = STORE_EMAIL_MAP[storeName];
+
+      if (!email || !email.includes("@")) {
+        console.warn("Row " + rowNum + ": No valid email found in STORE_EMAIL_MAP for '" + storeName + "'");
+        return;
+      }
+
+      if (!groupedByStore[storeName]) {
+        groupedByStore[storeName] = {
+          email: email,
+          tickets: []
+        };
+      }
+
+      groupedByStore[storeName].tickets.push({
+        rowNum: rowNum,
+        description: issueDescription
+      });
+    });
+
+    // 3. Check remaining daily quota before sending
+    let remainingQuota = MailApp.getRemainingDailyQuota();
+    const storeNames = Object.keys(groupedByStore);
+
+    if (remainingQuota <= 0) {
+      console.warn("Daily email quota exhausted. Skipping " + storeNames.length + " store notification(s).");
+      return;
+    }
+
+    // 4. Send ONE combined email per store
+    for (let s = 0; s < storeNames.length; s++) {
+      if (remainingQuota <= 0) {
+        console.warn("Quota reached mid-run. Remaining stores will be sent after reset.");
+        break;
+      }
+
+      const storeName = storeNames[s];
+      const group = groupedByStore[storeName];
+      const ticketCount = group.tickets.length;
+
+      const subject = ticketCount === 1
+        ? "Update: Your Issue has been Solved - " + storeName
+        : "Update: " + ticketCount + " Issues have been Solved - " + storeName;
+
+      let plainDetails = "";
+      let htmlDetails = "";
+
+      group.tickets.forEach((ticket, idx) => {
+        const label = ticketCount > 1 ? `ISSUE #${idx + 1}` : "ISSUE DETAILS";
+
+        plainDetails +=
+          `##### ${label} #####\n` +
+          `Description: ${ticket.description}\n` +
+          `Status: Solved\n\n`;
+
+        htmlDetails +=
+          `<div style='margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #e0e0e0;'>` +
+            `<span style='color: red; font-weight: bold;'>###### ${label} ######</span><br>` +
+            `Description:<br>${formatIssueDescriptionHtml(ticket.description)}<br><br>` +
+            `Status: <span style='color: green; font-weight: bold;'>Solved</span>` +
+          `</div>`;
+      });
+
+      const introLine = ticketCount === 1
+        ? "We are pleased to inform you that your reported issue has been marked as SOLVED."
+        : `We are pleased to inform you that ${ticketCount} of your reported issues have been marked as SOLVED.`;
+
+      try {
+        MailApp.sendEmail({
+          to: group.email,
+          subject: subject,
+          body: "Hello " + storeName + " Team,\n\n" +
+                introLine + "\n\n" +
+                plainDetails +
+                "If you require further assistance regarding these matters, please feel free to contact us.\n\n" +
+                "Thanks & Regards\n" +
+                "Team ERP\n" +
+                "033 4041 5091 | 033 4530 4358",
+          htmlBody: "Hello " + storeName + " Team,<br><br>" +
+                    introLine + "<br><br>" +
+                    htmlDetails +
+                    "If you require further assistance regarding these matters, please feel free to contact us.<br><br>" +
+                    "Thanks & Regards<br>" +
+                    "Team ERP<br>" +
+                    "033 4041 5091 | 033 4530 4358"
+        });
+
+        // Mark ALL rows for this store as SENT in Column Z
+        group.tickets.forEach(ticket => {
+          dataSheet.getRange(ticket.rowNum, notifiedColumn).setValue("SENT");
+        });
+
+        SpreadsheetApp.flush();
+        remainingQuota--;
+
+        console.log(
+          "Sent 1 combined email (" + ticketCount + " ticket(s)) to " + storeName +
+          " (Quota left: " + remainingQuota + ")"
+        );
+      } catch (err) {
+        console.error("Failed to send email to " + storeName + ": " + err);
+      }
+    }
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
- * RUN THIS ONCE: Marks all current "Solved" rows as "SENT" in Column Z 
+ * Formats the issue description for HTML email, isolating and highlighting
+ * the ERP TEAM REMARKS section (supports both "-" and "•" prefixes).
+ */
+function formatIssueDescriptionHtml(text) {
+  const escapeHtml = (str) =>
+    str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/\r?\n/g, "<br>");
+
+  // Matches "- ERP TEAM REMARKS:" or "• ERP TEAM REMARKS:" (case-insensitive)
+  const remarksRegex = /(?:[\^\-\s]*\r?\n)?\s*[\-\•]\s*ERP TEAM REMARKS\s*:\s*/i;
+  const match = text.match(remarksRegex);
+
+  if (!match) {
+    return escapeHtml(text);
+  }
+
+  const splitIndex = match.index;
+  const storePart = text
+    .slice(0, splitIndex)
+    .replace(/\r?\n\s*\^+\s*$/, "")
+    .trim();
+  const erpRemarkText = text.slice(splitIndex + match[0].length).trim();
+
+  return (
+    "<div style='color: #333333; margin-top: 4px;'>" +
+      escapeHtml(storePart) +
+    "</div>" +
+    "<div style='margin-top: 12px; padding: 10px 12px; background-color: #fff3cd; border-left: 4px solid #d93025; color: #111111;'>" +
+      "<strong style='color: #d93025; font-size: 14px;'>ERP TEAM REMARKS:</strong><br>" +
+      "<span style='font-weight: bold; font-size: 14px;'>" + escapeHtml(erpRemarkText) + "</span>" +
+    "</div>"
+  );
+}
+
+/**
+ * RUN THIS ONCE: Marks all current "Solved" rows as "SENT" in Column Z
  */
 function markExistingAsSent() {
-  const spreadsheetId = "GoogleSheetID";
+  const spreadsheetId = "1oHeb_Vm2MyGo3h-pkRW9eTnd7IvgHlnmCctb-gJdPoI";
   const ss = SpreadsheetApp.openById(spreadsheetId);
   const dataSheet = ss.getSheetByName("Data");
   const lastRow = dataSheet.getLastRow();
-  const statusColumn = 10; // J
+  if (lastRow < 2) return;
+
+  const statusColumn = 10;   // J
   const notifiedColumn = 26; // Z
 
   const statuses = dataSheet.getRange(2, statusColumn, lastRow - 1, 1).getValues();
-  const notifiedValues = [];
-
-  for (let i = 0; i < statuses.length; i++) {
-    if (statuses[i][0].toString().toLowerCase() === "solved") {
-      notifiedValues.push(["SENT"]);
-    } else {
-      notifiedValues.push([""]);
-    }
-  }
+  const notifiedValues = statuses.map(row =>
+    [String(row[0] || "").trim().toLowerCase() === "solved" ? "SENT" : ""]
+  );
 
   dataSheet.getRange(2, notifiedColumn, notifiedValues.length, 1).setValues(notifiedValues);
   SpreadsheetApp.flush();

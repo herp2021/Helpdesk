@@ -11,59 +11,15 @@ function onFormSubmit(e) {
   Utilities.sleep(2000);
 
   // --- SETTINGS ---
-  const spreadsheetId = "<enter your google sheetID>";
+  const spreadsheetId = "1oHeb_Vm2MyGo3h-pkRW9eTnd7IvgHlnmCctb-gJdPoI";
   const sheetName = "ERP Helpline"; 
-  const ticketColumn = 2; // Column B
-  const storeNameColumn = 3; // Column C
+  const ticketColumn = 2;     // Column B
+  const storeNameColumn = 3;  // Column C
   
   const ss = SpreadsheetApp.openById(spreadsheetId);
   const sheet = ss.getSheetByName(sheetName);
   const row = e.range ? e.range.getRow() : sheet.getLastRow();
   
-  // --- STORE EMAIL LOOKUP TABLE ---
-  const storeEmailMap = {
-    "Store A": "store_a@[MASKED]",
-    "Store B": "store_b@[MASKED]",
-    "Store C": "store_c@[MASKED]",
-    "Store D": "store_d@[MASKED]",
-    "Store E": "store_e@[MASKED]",
-    "Store F": "store_f@[MASKED]",
-    "Store G": "store_g@[MASKED]",
-    "Store H": "store_h@[MASKED]",
-    "Store I": "store_i@[MASKED]",
-    "Store J": "store_j@[MASKED]",
-    "Store K": "store_k@[MASKED]",
-    "Store L": "store_l@[MASKED]",
-    "Store M": "store_m@[MASKED]",
-    "Store N": "store_n@[MASKED]",
-    "Store O": "store_o@[MASKED]",
-    "Store P": "store_p@[MASKED]",
-    "Store Q": "store_q@[MASKED]",
-    "Store R": "store_r@[MASKED]",
-    "Store S": "store_s@[MASKED]",
-    "Store T": "store_t@[MASKED]",
-    "Store U": "store_u@[MASKED]",
-    "Store V": "store_v@[MASKED]",
-    "Store W": "store_w@[MASKED]",
-    "Store X": "store_x@[MASKED]",
-    "Store Y": "store_y@[MASKED]",
-    "Store Z": "store_z@[MASKED]",
-    "Store AA": "store_aa@[MASKED]",
-    "Store AB": "store_ab@[MASKED]",
-    "Store AC": "store_ac@[MASKED]",
-    "Store AD": "store_ad@[MASKED]",
-    "Store AE": "store_ae@[MASKED]",
-    "Store AF": "store_af@[MASKED]",
-    "Store AG": "store_ag@[MASKED]",
-    "Store AH": "store_ah@[MASKED]",
-    "Store AI": "store_ai@[MASKED]",
-    "Store AJ": "store_aj@[MASKED]",
-    "Store AK": "store_ak@[MASKED]",
-    "Store AL": "store_al@[MASKED]",
-    "Store AM": "store_am@[MASKED]",
-    "Store AN": "store_an@[MASKED]"
-  };
-
   // Get Store Name
   let storeName = "";
   try {
@@ -72,7 +28,11 @@ function onFormSubmit(e) {
     console.error("Error reading store name: " + err);
   }
 
-  let userEmail = storeEmailMap[storeName] || "";
+  // --- STORE EMAIL LOOKUP ---
+  let userEmail = "";
+  if (typeof STORE_EMAIL_MAP !== 'undefined' && storeName) {
+    userEmail = STORE_EMAIL_MAP[storeName] || "";
+  }
   
   // --- COUNTER LOGIC ---
   const props = PropertiesService.getScriptProperties();
@@ -110,33 +70,14 @@ function onFormSubmit(e) {
   // --- EXECUTE SEPARATE DATA SYNC ---
   syncToDataSheet(ss, sheet, row);
 
-  // --- FORM DATA & CONFIRMATION ---
-  let submissionDetails = "";
-  try {
-    const formUrl = ss.getFormUrl();
-    if (formUrl) {
-      const form = FormApp.openByUrl(formUrl);
-      const msg = "Thankyou for the Submission a mail has been sent to your email with details, someone will contact you shortly";
-      form.setConfirmationMessage(msg);
-
-      if (e.response) {
-        const itemResponses = e.response.getItemResponses();
-        itemResponses.forEach(res => {
-          submissionDetails += res.getItem().getTitle() + ": " + res.getResponse() + "\n";
-        });
-      } else {
-        const latestResponse = form.getResponses().pop();
-        if (latestResponse) {
-          latestResponse.getItemResponses().forEach(res => {
-            submissionDetails += res.getItem().getTitle() + ": " + res.getResponse() + "\n";
-          });
-          if (!userEmail) userEmail = latestResponse.getRespondentEmail();
-        }
-      }
-    }
-  } catch (err) {
-    console.error("Form error: " + err);
-  }
+  // --- SUBMISSION DETAILS FROM SHEET (No FormApp required) ---
+  const rowData = sheet.getRange(row, 1, 1, 10).getValues()[0];
+  const submissionDetails = 
+    "Staff Name: " + (rowData[3] || "N/A") + "\n" +
+    "Category: " + (rowData[5] || "N/A") + "\n" +
+    "Issue Details: " + (rowData[6] || "N/A") + "\n" +
+    "Priority: " + (rowData[7] || "N/A") + "\n" +
+    "Remarks: " + (rowData[8] || "N/A");
 
   // --- SEND EMAIL ---
   if (userEmail && userEmail.includes("@")) {
@@ -157,8 +98,8 @@ function onFormSubmit(e) {
                 submissionDetails + "\n\n" +
                 "Please keep this ID for your records.\n\n" +
                 "Thanks & Regards\n" +
-                "Team Support\n" +
-                "[PHONE MASKED] | [PHONE MASKED] | [PHONE MASKED]\n" +
+                "Team ERP\n" +
+                "033 4041 5091 | 033 4530 4358\n" +
                 "Mon to Friday 11:00 - 7:00, Saturday 11:00 - 6:00"
         });
         sent = true;
@@ -182,32 +123,31 @@ function syncToDataSheet(ss, sourceSheet, sourceRow) {
     const sourceValues = sourceSheet.getRange(sourceRow, 1, 1, 10).getValues()[0];
     
     // Mapping:
-    const valA = sourceValues[0]; // Column A
-    const valB = sourceValues[1]; // Column B
-    const valC = sourceValues[2]; // Column C
-    const valD = sourceValues[3]; // Column D
-    const valF = sourceValues[5]; // Column F
-    const valG = sourceValues[6]; // Column G
-    const valH = sourceValues[7]; // Column H
-    const valI = sourceValues[8]; // Column I
-    const valJ = sourceValues[4]; // Column E
-    // --- CHECK IF valI IS EMPTY ---
-    // If valI is null, undefined, or empty string "", it becomes "NA"
-    var cleanValI = (valI && valI.toString().trim() !== "") ? valI : "NA";
-    var cleanValJ = (valJ && valJ.toString().trim() !== "") ? valJ : "No Contact Submitted";
-    // --- 2. NEW: CLEAN UP valG (REMOVE EMPTY LINES & CLUMSY SPACES) ---
+    const valA = sourceValues[0]; // Column A (Timestamp)
+    const valB = sourceValues[1]; // Column B (Ticket ID)
+    const valC = sourceValues[2]; // Column C (Store Name)
+    const valD = sourceValues[3]; // Column D (User/Staff Name)
+    const valF = sourceValues[5]; // Column F (Category)
+    const valG = sourceValues[6]; // Column G (Issue Details)
+    const valH = sourceValues[7]; // Column H (Priority)
+    const valI = sourceValues[8]; // Column I (Store Remarks)
+    const valJ = sourceValues[4]; // Column E (Contact Number)
+
+    // Data Cleaning
+    var cleanValI = (valI && valI.toString().trim() !== "") ? valI.toString().trim() : "NA";
+    var cleanValJ = (valJ && valJ.toString().trim() !== "") ? valJ.toString().trim() : "No Contact Submitted";
+    
     var cleanValG = "";
     if (valG) {
       cleanValG = valG.toString()
-        .replace(/\r\n/g, "\n")      // Normalize all line breaks to standard newlines
-        .split("\n")                 // Split the text into individual lines
-        .map(line => line.trim())    // Remove spaces from the beginning and end of every line
-        .filter(line => line !== "") // Throw away completely empty lines
-        .join("\n");                 // Glue it all back together line-by-line
+        .replace(/\r\n/g, "\n")      // Normalize line breaks
+        .split("\n")                 // Split lines
+        .map(line => line.trim())    // Trim spaces
+        .filter(line => line !== "") // Remove empty lines
+        .join("\n");                 // Join back
     }
     
-    // Find ACTUAL next empty row in "Data" sheet (more robust than getLastRow)
-    // We scan Column B (where Store Name goes) from bottom up to find the last text entry
+    // Find ACTUAL next empty row in "Data" sheet by checking Column B from bottom up
     const colBValues = dataSheet.getRange("B:B").getValues();
     let lastRowWithData = 0;
     for (let i = colBValues.length - 1; i >= 0; i--) {
@@ -218,22 +158,25 @@ function syncToDataSheet(ss, sourceSheet, sourceRow) {
     }
     const targetRow = lastRowWithData + 1;
     
-    // Set values individually
-    dataSheet.getRange(targetRow, 3).setValue(valA);                  // ERP A -> Data C
-    dataSheet.getRange(targetRow, 2).setValue(valC);                  // ERP C -> Data B
-    dataSheet.getRange(targetRow, 5).setValue(valD);                  // ERP D -> Data E
-    dataSheet.getRange(targetRow, 6).setValue(valF);                  // ERP F -> Data F
-    // --- CHANGED LOGIC FOR COLUMN 7 (DATA G) ---
+    // Write mapped data to "Data" sheet
+    dataSheet.getRange(targetRow, 3).setValue(valA);            // ERP A -> Data C (Date/Time)
+    dataSheet.getRange(targetRow, 2).setValue(valC);            // ERP C -> Data B (Store Name)
+    dataSheet.getRange(targetRow, 5).setValue(valD);            // ERP D -> Data E (Staff Name)
+    dataSheet.getRange(targetRow, 6).setValue(valF);            // ERP F -> Data F (Category)
+    
+    // Column G (Details & Summary)
     var targetCellG = dataSheet.getRange(targetRow, 7);
-    // Stores Point
-    targetCellG.setValue(valB + ">" + "\n• Store's Issue: " + valG + "\n• Store's Remarks: " + cleanValI + "\n");
-    dataSheet.getRange(targetRow, 13).setNote("Store's:\n• Issue: " + cleanValG + "\n• Remarks: " + cleanValI); // Special data goes into the Note
-    dataSheet.getRange(targetRow, 5).setNote(cleanValJ); // Contact info goes to Name as note
-    // --------------------------------------------
-    dataSheet.getRange(targetRow, 8).setValue(valH);                  // ERP H -> Data H
-    dataSheet.getRange(targetRow, 10).setValue("Pending");            // Set Status to Pending in Column J
-    // ADD THIS LINE BELOW TO AUTOMATICALLY ADD THE FORMULA TO COLUMN D
-    dataSheet.getRange(targetRow, 4).setFormula('=IF(C' + targetRow + '="","",INT(C' + targetRow + '))'); // ERP A -> Data D(Formula)
+    targetCellG.setValue(valB + ">\n# Store's Issue: \n\n" + cleanValG + "\n\n# Store's Remarks: " + cleanValI + "\n ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n• ERP TEAM REMARKS: ");  
+    
+    // Set cell notes
+    dataSheet.getRange(targetRow, 13).setNote("Store's:\n• Issue: " + cleanValG + "\n• Remarks: " + cleanValI);
+    dataSheet.getRange(targetRow, 5).setNote(cleanValJ);
+    
+    dataSheet.getRange(targetRow, 8).setValue(valH);            // ERP H -> Data H (Priority)
+    dataSheet.getRange(targetRow, 10).setValue("Pending");      // Column J -> Status
+
+    // Date Formula in Column D
+    dataSheet.getRange(targetRow, 4).setFormula('=IF(C' + targetRow + '="","",INT(C' + targetRow + '))');
     
     console.log("Data synced successfully to row " + targetRow);
   } catch (err) {
@@ -241,6 +184,9 @@ function syncToDataSheet(ss, sourceSheet, sourceRow) {
   }
 }
 
+/**
+ * Resets the script property counter to 0
+ */
 function resetCounter() {
   const props = PropertiesService.getScriptProperties();
   props.setProperty("TICKET_COUNTER", 0);

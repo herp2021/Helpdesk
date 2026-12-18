@@ -1,12 +1,88 @@
 <!DOCTYPE html>
-<html>
 <head>
   <base target="_top">
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
   <style>
-    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f9fafb; padding: 1rem; color: #1f2937; font-size: 14px; }
+    .flex { display: flex; }
+    .flex-wrap { flex-wrap: wrap; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .items-center { align-items: center; }
+    .gap-2 { gap: 0.5rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    .mb-2 { margin-bottom: 0.5rem; }
+    .mb-4 { margin-bottom: 1rem; }
+    .my-10 { margin-top: 2.5rem; margin-bottom: 2.5rem; }
+    .w-full { width: 100%; }
+    .block { display: block; }
+    .hidden { display: none !important; }
+    .border { border: 1px solid #e5e7eb; }
+    .border-b { border-bottom: 1px solid #e5e7eb; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-full { border-radius: 9999px; }
+    .p-1\.5 { padding: 0.375rem; }
+    .p-2 { padding: 0.5rem; }
+    .p-2\.5 { padding: 0.625rem; }
+    .p-3 { padding: 0.75rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .pb-2 { padding-bottom: 0.5rem; }
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+    .text-2xl { font-size: 1.5rem; line-height: 2rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-extrabold { font-weight: 800; }
+    .uppercase { text-transform: uppercase; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .text-center { text-align: center; }
+    .italic { font-style: italic; }
+    .text-gray-400 { color: #9ca3af; }
+    .text-gray-500 { color: #6b7280; }
+    .text-gray-600 { color: #4b5563; }
+    .text-gray-700 { color: #374151; }
+    .text-gray-800 { color: #1f2937; }
+    .text-blue-600 { color: #2563eb; }
+    .text-blue-700 { color: #1d4ed8; }
+    .text-yellow-700 { color: #a16207; }
+    .text-red-500 { color: #ef4444; }
+    .text-red-600 { color: #dc2626; }
+    .text-white { color: #ffffff; }
+    .bg-white { background-color: #ffffff; }
+    .bg-gray-100 { background-color: #f3f4f6; }
+    .bg-blue-50 { background-color: #eff6ff; }
+    .bg-blue-100 { background-color: #dbeafe; }
+    .bg-blue-600 { background-color: #2563eb; }
+    .bg-yellow-100 { background-color: #fef9c3; }
+    .bg-red-50 { background-color: #fef2f2; }
+    .bg-red-100 { background-color: #fee2e2; }
+    .bg-green-100 { background-color: #dcfce7; }
+    .border-gray-200 { border-color: #e5e7eb; }
+    .border-blue-200 { border-color: #bfdbfe; }
+    .border-yellow-200 { border-color: #fef08a; }
+    .border-red-200 { border-color: #fecaca; }
+    .border-green-200 { border-color: #bbf7d0; }
+    .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+    .cursor-not-allowed { cursor: not-allowed; }
+    .opacity-50 { opacity: 0.5; }
+    .resize-y { resize: vertical; }
     .status-card { transition: all 0.2s; cursor: pointer; }
     .status-card:hover { transform: translateY(-2px); background-color: #f3f4f6; }
+    .tab-btn { border: none; background: transparent; cursor: pointer; }
+    .tab-btn.active { border-bottom: 2px solid #2563eb; color: #2563eb; font-weight: 600; }
     .loader {
       border: 3px solid #f3f3f3;
       border-radius: 50%;
@@ -19,14 +95,32 @@
   </style>
 </head>
 <body class="bg-gray-50 p-4">
-  <div id="content">
-    <div class="flex justify-between items-center mb-6">
-      <h2 class="text-xl font-bold text-gray-800">Pending Analysis</h2>
-      <button onclick="refreshData()" class="p-2 text-blue-600 hover:bg-blue-50 rounded-full transition">
+
+  <!-- Navigation Tabs -->
+  <div class="flex border-b border-gray-200 mb-4">
+    <button id="tabPendingBtn" onclick="switchTab('pending')" class="tab-btn active text-sm pb-2 px-3 text-gray-600 focus:outline-none">
+      Pending
+    </button>
+    <button id="tabEmailBtn" onclick="switchTab('email')" class="tab-btn text-sm pb-2 px-3 text-gray-600 focus:outline-none">
+      Send Mail
+    </button>
+  </div>
+
+  <!-- TAB 1: PENDING ANALYSIS -->
+  <div id="tabPending" class="space-y-4">
+    <div class="flex justify-between items-center mb-2">
+      <h2 class="text-lg font-bold text-gray-800">Pending Analysis</h2>
+      <button onclick="refreshData()" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-full transition">
         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
         </svg>
       </button>
+    </div>
+
+    <!-- Total Pending Metric Card -->
+    <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 text-center">
+      <span class="text-xs font-semibold text-blue-600 uppercase tracking-wider block">Total Pending Tasks</span>
+      <span id="totalPendingCount" class="text-2xl font-extrabold text-blue-700">0</span>
     </div>
 
     <div id="loading" class="flex justify-center my-10">
@@ -36,82 +130,452 @@
     <div id="results" class="hidden space-y-6">
       <!-- Summary Section -->
       <div>
-        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">By Assigned Person (Click to Highlight)</h3>
+        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">By Assigned Person (Click to Highlight)</h3>
         <div id="personCounts" class="space-y-2"></div>
       </div>
 
       <!-- Unassigned Section -->
       <div>
-        <h3 class="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">Unassigned Pending</h3>
+        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Unassigned Pending</h3>
         <div id="unassignedList" class="flex flex-wrap gap-2"></div>
       </div>
     </div>
   </div>
 
-  <script>
-    window.onload = refreshData;
+  <!-- TAB 2: SEND MAIL TO STORE -->
+  <div id="tabEmail" class="hidden space-y-4">
+    <div class="flex justify-between items-center mb-2">
+      <h2 class="text-lg font-bold text-gray-800">Send Mail to Store</h2>
+      <span id="quotaBadge" title="Remaining daily email recipients" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 border border-gray-200">
+        Quota: --
+      </span>
+    </div>
 
-    function refreshData() {
-      document.getElementById('loading').classList.remove('hidden');
-      document.getElementById('results').classList.add('hidden');
-      
-      google.script.run
-        .withSuccessHandler(displayData)
-        .withFailureHandler(handleError)
-        .getSidebarAnalysis();
-    }
+    <div class="space-y-3">
+      <!-- Mode Selection -->
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Mail Mode</label>
+        <select id="mailMode" onchange="toggleMailMode()" class="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none font-medium text-blue-700 bg-blue-50">
+          <option value="ticket">Pending Ticket Mail</option>
+          <option value="general">General / Custom Mail</option>
+        </select>
+      </div>
 
-    function displayData(data) {
-      document.getElementById('loading').classList.add('hidden');
-      document.getElementById('results').classList.remove('hidden');
+      <!-- Ticket Selection (Visible for Ticket Mode) -->
+      <div id="ticketSelectContainer">
+        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Select Pending Ticket ID</label>
+        <select id="emailTicketID" onchange="onTicketChange()" class="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          <option value="">-- Loading Tickets --</option>
+        </select>
+      </div>
 
-      // 1. Display Person Counts
-      const personDiv = document.getElementById('personCounts');
-      personDiv.innerHTML = '';
-      
-      if (Object.keys(data.counts).length === 0) {
-        personDiv.innerHTML = '<p class="text-sm text-gray-400 italic">No pending assignments found.</p>';
-      } else {
-        for (const [name, info] of Object.entries(data.counts)) {
-          const card = document.createElement('div');
-          card.className = 'status-card bg-white p-3 rounded-lg border border-gray-200 flex justify-between items-center shadow-sm';
-          card.onclick = () => highlightMultipleRows(info.rows);
-          card.innerHTML = `
-            <span class="font-medium text-gray-700">${name || 'Unknown'}</span>
-            <span class="bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full text-sm font-bold">${info.count}</span>
-          `;
-          personDiv.appendChild(card);
+      <!-- Store Selection -->
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Select Store</label>
+        <select id="storeSelect" class="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          <option value="">-- Loading Stores --</option>
+        </select>
+      </div>
+
+      <!-- Always Visible & Editable Subject Input -->
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Subject</label>
+        <input type="text" id="emailSubject" placeholder="Enter subject line..." class="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none">
+      </div>
+
+      <div style="position: relative;">
+        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Additional CC (Optional)</label>
+        <input 
+          type="text" 
+          id="emailCc" 
+          placeholder="Type name or email (comma separated)..." 
+          autocomplete="off"
+          class="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none"
+        >
+        <div id="ccSuggestionBox" style="
+          display: none;
+          position: absolute;
+          left: 0;
+          right: 0;
+          max-height: 150px;
+          overflow-y: auto;
+          background: #fff;
+          border: 1px solid #d1d5db;
+          border-radius: 0.25rem;
+          z-index: 1000;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        "></div>
+      </div>
+
+      <!-- Message Body Input -->
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 uppercase mb-1">Message Body</label>
+        <textarea id="emailMessage" rows="5" placeholder="Type message body here..." class="w-full text-sm p-2 border border-gray-300 rounded focus:ring-2 focus:ring-blue-500 focus:outline-none resize-y"></textarea>
+      </div>
+
+      <button id="sendEmailBtn" onclick="dispatchEmail()" class="w-full bg-blue-600 text-white font-semibold text-sm py-2 px-4 rounded hover:bg-blue-700 transition">
+        Send Email
+      </button>
+
+      <div id="statusMessage" class="hidden text-xs p-2.5 rounded font-medium"></div>
+    </div>
+  </div>
+
+<script>
+  let pendingTicketsCache = {};
+
+  window.onload = function() {
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('results').classList.add('hidden');
+    document.getElementById('totalPendingCount').innerText = '...';
+
+    google.script.run
+      .withSuccessHandler(function(bundle) {
+        if (bundle) {
+          onAnalysisSuccess(bundle.analysis);
+          populateStoreDropdown(bundle.stores);
+          populateTicketDropdown(bundle.tickets);
+          populateCcSuggestions(bundle.ccSuggestions);
+          updateQuotaBadge(bundle.remainingQuota);
         }
-      }
+      })
+      .withFailureHandler(function(err) {
+        onAnalysisError(err);
+        onStoreLoadError(err);
+      })
+      .getInitialSidebarBundle();
+  };
 
-      // 2. Display Unassigned Rows
-      const unassignedDiv = document.getElementById('unassignedList');
-      unassignedDiv.innerHTML = '';
+  // Tab Switching
+  function switchTab(tab) {
+    const pendingTab = document.getElementById('tabPending');
+    const emailTab = document.getElementById('tabEmail');
+    const pendingBtn = document.getElementById('tabPendingBtn');
+    const emailBtn = document.getElementById('tabEmailBtn');
+
+    if (tab === 'pending') {
+      pendingTab.classList.remove('hidden');
+      emailTab.classList.add('hidden');
+      pendingBtn.classList.add('active');
+      emailBtn.classList.remove('active');
+    } else {
+      pendingTab.classList.add('hidden');
+      emailTab.classList.remove('hidden');
+      pendingBtn.classList.remove('active');
+      emailBtn.classList.add('active');
+    }
+  }
+
+  // Pending Analysis Functions
+  function refreshData() {
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('results').classList.add('hidden');
+    document.getElementById('totalPendingCount').innerText = '...';
+    
+    google.script.run
+      .withSuccessHandler(onAnalysisSuccess)
+      .withFailureHandler(onAnalysisError)
+      .getSidebarAnalysis();
+  }
+
+  function onAnalysisSuccess(data) {
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('results').classList.remove('hidden');
+
+    let assignedCount = 0;
+    if (data && data.counts) {
+      for (const [name, info] of Object.entries(data.counts)) {
+        assignedCount += info.count;
+      }
+    }
+    const unassignedLen = (data && data.unassigned) ? data.unassigned.length : 0;
+    const totalPending = assignedCount + unassignedLen;
+    document.getElementById('totalPendingCount').innerText = totalPending;
+
+    const personDiv = document.getElementById('personCounts');
+    personDiv.innerHTML = '';
+    
+    if (!data || !data.counts || Object.keys(data.counts).length === 0) {
+      personDiv.innerHTML = '<p class="text-sm text-gray-400 italic">No assigned pending tasks found.</p>';
+    } else {
+      for (const [name, info] of Object.entries(data.counts)) {
+        const card = document.createElement('div');
+        card.className = 'status-card bg-white p-3 rounded-lg border border-gray-200 flex justify-between items-center shadow-sm';
+        card.onclick = function() { highlightMultipleRows(info.rows); };
+        card.innerHTML = `
+          <span class="font-medium text-gray-700 text-sm">${name || 'Unknown'}</span>
+          <span class="bg-blue-100 text-blue-700 px-2.5 py-0.5 rounded-full text-xs font-bold">${info.count}</span>
+        `;
+        personDiv.appendChild(card);
+      }
+    }
+
+    const unassignedDiv = document.getElementById('unassignedList');
+    unassignedDiv.innerHTML = '';
+    
+    if (!data || !data.unassigned || data.unassigned.length === 0) {
+      unassignedDiv.innerHTML = '<p class="text-sm text-gray-400 italic">All pending rows are assigned.</p>';
+    } else {
+      data.unassigned.forEach(function(rowNum) {
+        const btn = document.createElement('button');
+        btn.onclick = function() { jumpTo(rowNum); };
+        btn.className = 'bg-red-50 text-red-600 border border-red-200 px-2.5 py-1 rounded text-xs hover:bg-red-100 transition font-medium';
+        btn.innerText = `Row ${rowNum}`;
+        unassignedDiv.appendChild(btn);
+      });
+    }
+  }
+
+  function onAnalysisError(err) {
+    document.getElementById('loading').innerHTML = `<p class="text-red-500 text-sm">Error: ${(err && err.message) ? err.message : err}</p>`;
+    document.getElementById('totalPendingCount').innerText = '0';
+  }
+
+  function jumpTo(row) {
+    google.script.run.highlightRow(row);
+  }
+
+  function highlightMultipleRows(rows) {
+    google.script.run.highlightPersonRows(rows);
+  }
+
+  // Email Dispatch & Mode Logic
+  function toggleMailMode() {
+    const mode = document.getElementById('mailMode').value;
+    const ticketContainer = document.getElementById('ticketSelectContainer');
+
+    if (mode === 'ticket') {
+      ticketContainer.classList.remove('hidden');
+      onTicketChange();
+    } else {
+      ticketContainer.classList.add('hidden');
+      document.getElementById('emailSubject').value = '';
+    }
+  }
+
+  function loadStores() {
+    google.script.run
+      .withSuccessHandler(populateStoreDropdown)
+      .withFailureHandler(onStoreLoadError)
+      .getStoreList();
+  }
+
+  function onStoreLoadError(err) {
+    showStatus("Failed to load stores: " + ((err && err.message) ? err.message : err), true);
+  }
+
+  function populateStoreDropdown(stores) {
+    const select = document.getElementById('storeSelect');
+    select.innerHTML = '<option value="">-- Select a Store --</option>';
+    if (Array.isArray(stores)) {
+      stores.forEach(function(store) {
+        const option = document.createElement('option');
+        option.value = store;
+        option.textContent = store;
+        select.appendChild(option);
+      });
+    }
+  }
+
+  function loadPendingTickets() {
+    google.script.run
+      .withSuccessHandler(populateTicketDropdown)
+      .withFailureHandler(function(err) {
+        const select = document.getElementById('emailTicketID');
+        select.innerHTML = '<option value="">Failed to load tickets</option>';
+      })
+      .getPendingTicketDetails();
+  }
+
+  function populateTicketDropdown(tickets) {
+    const select = document.getElementById('emailTicketID');
+    select.innerHTML = '<option value="">-- Select Pending Ticket --</option>';
+    pendingTicketsCache = {};
+
+    if (Array.isArray(tickets) && tickets.length > 0) {
+      tickets.forEach(function(item) {
+        pendingTicketsCache[item.ticketID] = item;
+        const option = document.createElement('option');
+        option.value = item.ticketID;
+        option.textContent = `${item.ticketID} (${item.storeName})`;
+        select.appendChild(option);
+      });
+    } else {
+      select.innerHTML = '<option value="">No Pending Tickets Found</option>';
+    }
+  }
+
+  function onTicketChange() {
+    const ticketID = document.getElementById('emailTicketID').value;
+    const ticketData = pendingTicketsCache[ticketID];
+
+    if (ticketData) {
+      if (ticketData.storeName) {
+        document.getElementById('storeSelect').value = ticketData.storeName;
+      }
       
-      if (data.unassigned.length === 0) {
-        unassignedDiv.innerHTML = '<p class="text-sm text-gray-400 italic">All pending rows are assigned.</p>';
-      } else {
-        data.unassigned.forEach(rowNum => {
-          const btn = document.createElement('button');
-          btn.onclick = () => jumpTo(rowNum);
-          btn.className = 'bg-red-50 text-red-600 border border-red-200 px-3 py-1 rounded text-sm hover:bg-red-100 transition font-medium';
-          btn.innerText = `Row ${rowNum}`;
-          unassignedDiv.appendChild(btn);
-        });
+      const refNo = ticketData.refNo || '';
+      const snippet = ticketData.colGSnippet ? ` - ${ticketData.colGSnippet}` : '';
+      
+      // Auto-populate: ERP2355 > SER/O/0463/2627 - [Col G 10 Chars]
+      document.getElementById('emailSubject').value = refNo ? `${ticketID} > ${refNo}${snippet}` : `${ticketID}${snippet}`;
+    } else {
+      document.getElementById('emailSubject').value = '';
+    }
+  }
+
+  function dispatchEmail() {
+    const mode = document.getElementById('mailMode').value;
+    const storeName = document.getElementById('storeSelect').value;
+    const subject = document.getElementById('emailSubject').value.trim();
+    const additionalCc = document.getElementById('emailCc').value.trim().replace(/,\s*$/, '');
+    const message = document.getElementById('emailMessage').value.trim();
+    const btn = document.getElementById('sendEmailBtn');
+
+    if (mode === 'ticket' && !document.getElementById('emailTicketID').value) {
+      showStatus("Please select a pending ticket.", true);
+      return;
+    }
+
+    if (!storeName || !subject || !message) {
+      showStatus("Please complete Store, Subject, and Message fields.", true);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.classList.add('opacity-50', 'cursor-not-allowed');
+    btn.textContent = "Sending...";
+
+    const payload = {
+      storeName: storeName,
+      subject: subject,
+      additionalCc: additionalCc,
+      message: message
+    };
+
+    google.script.run
+      .withSuccessHandler(onEmailSuccess)
+      .withFailureHandler(onEmailError)
+      .sendCustomStoreEmail(payload);
+  }
+
+  function onEmailSuccess(res) {
+    const btn = document.getElementById('sendEmailBtn');
+    btn.disabled = false;
+    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    btn.textContent = "Send Email";
+    showStatus(res, false);
+
+    document.getElementById('emailTicketID').value = '';
+    document.getElementById('emailSubject').value = '';
+    document.getElementById('emailCc').value = '';
+    document.getElementById('emailMessage').value = '';
+    document.getElementById('storeSelect').selectedIndex = 0;
+    
+    loadPendingTickets();
+    refreshQuota();
+  }
+
+  function onEmailError(err) {
+    const btn = document.getElementById('sendEmailBtn');
+    btn.disabled = false;
+    btn.classList.remove('opacity-50', 'cursor-not-allowed');
+    btn.textContent = "Send Email";
+    showStatus("Error: " + ((err && err.message) ? err.message : err), true);
+  }
+
+  function showStatus(msg, isError) {
+    const status = document.getElementById('statusMessage');
+    status.textContent = msg;
+    status.className = isError 
+      ? 'text-xs p-2.5 rounded font-medium bg-red-100 text-red-700 border border-red-200 block' 
+      : 'text-xs p-2.5 rounded font-medium bg-green-100 text-green-700 border border-green-200 block';
+  }
+
+let ccSuggestionsList = [];
+
+  function populateCcSuggestions(suggestions) {
+    if (!Array.isArray(suggestions)) return;
+    ccSuggestionsList = suggestions;
+
+    const ccInput = document.getElementById('emailCc');
+    const suggestionBox = document.getElementById('ccSuggestionBox');
+    if (!ccInput || !suggestionBox) return;
+
+    ccInput.addEventListener('input', function () {
+      const fullVal = this.value;
+      const lastCommaIdx = fullVal.lastIndexOf(',');
+      const currentToken = fullVal.slice(lastCommaIdx + 1).trim().toLowerCase();
+
+      if (!currentToken || ccSuggestionsList.length === 0) {
+        suggestionBox.style.display = 'none';
+        return;
       }
-    }
 
-    function jumpTo(row) {
-      google.script.run.highlightRow(row);
-    }
+      const existing = fullVal.split(',').map(s => s.trim().toLowerCase());
 
-    function highlightMultipleRows(rows) {
-      google.script.run.highlightPersonRows(rows);
-    }
+      const matches = ccSuggestionsList.filter(item => {
+        const email = (item.email || '').toLowerCase();
+        const name = (item.name || '').toLowerCase();
+        return (email.includes(currentToken) || name.includes(currentToken)) && !existing.includes(email);
+      });
 
-    function handleError(err) {
-      document.getElementById('loading').innerHTML = `<p class="text-red-500 text-sm">Error: ${err.message}</p>`;
+      if (matches.length === 0) {
+        suggestionBox.style.display = 'none';
+        return;
+      }
+
+      suggestionBox.innerHTML = '';
+      matches.forEach(item => {
+        const div = document.createElement('div');
+        div.textContent = item.name ? `${item.name} (${item.email})` : item.email;
+        div.style.padding = '6px 10px';
+        div.style.cursor = 'pointer';
+        div.style.fontSize = '12px';
+
+        div.addEventListener('mouseenter', () => div.style.background = '#f1f5f9');
+        div.addEventListener('mouseleave', () => div.style.background = '#fff');
+
+        div.addEventListener('click', () => {
+          const prefix = lastCommaIdx >= 0 ? fullVal.slice(0, lastCommaIdx + 1) + ' ' : '';
+          ccInput.value = prefix + item.email + ', ';
+          suggestionBox.style.display = 'none';
+          ccInput.focus();
+        });
+
+        suggestionBox.appendChild(div);
+      });
+
+      suggestionBox.style.display = 'block';
+    });
+
+    document.addEventListener('click', function (e) {
+      if (e.target !== ccInput && e.target !== suggestionBox) {
+        suggestionBox.style.display = 'none';
+      }
+    });
+  }
+
+  function updateQuotaBadge(quota) {
+    const badge = document.getElementById('quotaBadge');
+    if (!badge || quota === undefined || quota === null) return;
+
+    badge.textContent = `Quota: ${quota}`;
+
+    if (quota <= 15) {
+      badge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-600 border border-red-200';
+    } else if (quota <= 40) {
+      badge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 border border-yellow-200';
+    } else {
+      badge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-green-100 text-gray-700 border border-green-200';
     }
-  </script>
+  }
+
+  function refreshQuota() {
+    google.script.run
+      .withSuccessHandler(updateQuotaBadge)
+      .getRemainingEmailQuota();
+  }
+</script>
 </body>
 </html>
