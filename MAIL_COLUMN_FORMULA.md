@@ -1,237 +1,53 @@
-# Data Sheet Setup - Column M (Mail) Formula Guide
+# Resolution Email Tracking
 
 ## Overview
 
-Column M in the Data sheet automatically tracks when resolution emails are sent to customers.
+The current scripts do not use a formula in Column M to track email timestamps. Resolution tracking is split between two fields:
 
----
+| Column | Name | Purpose |
+|---|---|---|
+| J | Status | `Solved` makes a ticket eligible for a resolution notification |
+| Y | Solved At | Static timestamp written by the spreadsheet `onEdit` handler |
+| Z | Notification Sent | `SENT` marker written after the resolution email succeeds |
 
-## Column M - Email Timestamp Formula
+Column M is not a mail timestamp column. `OnFormSubmit.gs` attaches a note with store issue/remarks context to M; it does not write a timestamp there.
 
-### Purpose
+## How it works
 
-When a ticket's status changes to "Solved", Column M automatically records:
-- The timestamp when the email should be sent
-- OR the actual time it was sent (if already sent)
+1. A user changes a row's Column J status to `Solved`.
+2. The simple `onEdit(e)` handler in `time.gs` stores the time in Column Y, but only if Y is empty.
+3. The time-driven `checkStatusAndNotify` function reads Columns J and Z and selects rows where the status is `Solved` and Z is blank.
+4. It groups selected tickets by store and sends one combined message per store, subject to the daily email quota.
+5. After a group's email succeeds, it writes `SENT` to Column Z for each row in that group. Failed sends are not marked sent, so a later run can retry.
+6. Later runs skip rows with a non-empty Z marker.
 
-### Formula Options
+The monitor runs every 30 minutes when its installable trigger is configured. It only sends between 10:00 and 20:00 in the Apps Script project's timezone.
 
-#### Option 1: Simple Formula (Row-by-row)
+## Status edit behavior
 
-Enter this in cell M2, then copy down:
+The `onEdit(e)` handler in `time.gs`:
 
-```javascript
-=IF(J2="solved", IF(OFFSET(J2, 0, 5)<>"", OFFSET(J2, 0, 5), NOW()), "")
-```
+- Writes a static date/time to Y when J is changed to `Solved`, if Y is blank.
+- Clears Y when J is changed to `Pending`, `Escalated`, or blank.
+- Leaves Y unchanged for other status values.
 
-**How it works:**
-1. Check if J2 (Status) = "solved" (lowercase)
-2. If yes:
-   - Check offset cell (+5 columns) for a value
-   - If has value: Use that (email already sent time)
-   - If empty: Use NOW() (current timestamp)
-3. If no: Leave empty
+The comparison ignores capitalization and surrounding whitespace.
 
-#### Option 2: Array Formula (Entire column) - Recommended
+## Initial setup and existing rows
 
-Enter this in cell M2 only:
+- Do not add a formula to M for email tracking.
+- Ensure Column Y is available for solved timestamps and Column Z for notification markers.
+- If existing solved tickets should not receive a new notification, run `markExistingAsSent()` once before enabling the status-monitor trigger. It marks currently solved rows as `SENT` in Z.
+- If existing solved tickets should be notified, do not run `markExistingAsSent()`; leave their Z cells blank.
 
-```javascript
-=MAP(J2:J2000, LAMBDA(row, IF(row="solved", IF(OFFSET(row, 0, 5)<>"", OFFSET(row, 0, 5), NOW()), "")))
-```
+## Trigger setup
 
-**Benefits:**
-- Single formula covers 1999 rows
-- Automatically applies to new rows
-- More efficient
-- Easier to maintain
+Create one installable time-driven trigger for `checkStatusAndNotify`:
 
-### Installation Steps
+- Event source: **Time-driven**
+- Timer: **Minutes timer**
+- Interval: **Every 30 minutes**
 
-1. **Open your Data sheet**
-2. **Click on cell M2** (first data row)
-3. **Delete any existing content**
-4. **Paste one of the formulas above** (Option 2 recommended)
-5. **Press Enter**
-6. **Formula automatically expands** to all rows
+`onEdit(e)` in `time.gs` is a simple trigger and runs automatically for spreadsheet edits; do not install a second trigger for it.
 
-### How to Use
-
-**Step 1: Ticket is created and assigned**
-```
-Row 2:
-J2: "Pending"      → M2: (empty)
-J2: "In Progress"  → M2: (empty)
-```
-
-**Step 2: Staff marks ticket as solved**
-```
-Row 2:
-J2: "Solved"       → M2: Timestamp appears (e.g., 6/17/2026 2:30:45 PM)
-```
-
-**Step 3: Email is sent**
-- The timestamp in M2 confirms resolution email should be sent
-- Your status monitoring trigger checks this column
-
-### Column Reference
-
-To understand the OFFSET in the formula:
-
-```
-J2 = Status column (Reference point)
-OFFSET(J2, 0, 5) = 5 columns to the right
-
-Column J = Status
-Column K = Error Source       (+1)
-Column L = Remarks            (+2)
-Column M = Mail               (+3) ← Target (but checking +5)
-Column N = [Reserved]         (+4)
-Column O = [Reserved]         (+5) ← Where we check for previous value
-```
-
-### Example Workflow
-
-```
-┌─────────────────────────────────────────────────────┐
-│ Ticket Created                                      │
-├─────────────────────────────────────────────────────┤
-│ J2: "Pending"                                       │
-│ M2: (empty)                                         │
-│                                                     │
-│ ↓ Staff reviews and works on issue                 │
-│                                                     │
-│ J2: "In Progress"                                   │
-│ M2: (empty)                                         │
-│                                                     │
-│ ↓ Issue is resolved                                │
-│                                                     │
-│ J2: "Solved" ← Staff manually changes this         │
-│ M2: 6/17/2026 3:45:30 PM ← Formula auto-fills!    │
-│                                                     │
-│ ↓ Status Monitor trigger sees "Solved"             │
-│                                                     │
-│ ✓ Email sent to customer                           │
-│ M2: 6/17/2026 3:45:30 PM ← Timestamp locked       │
-└─────────────────────────────────────────────────────┘
-```
-
-### Troubleshooting
-
-**Formula shows #ERROR**
-- Check that Status column is J
-- Ensure "solved" is lowercase
-- Verify J column exists
-
-**Formula doesn't update**
-- Check if Status value is exactly "solved" (case-sensitive)
-- Try clearing M2 and re-entering formula
-- Verify sheet is not in read-only mode
-
-**Column M shows NOW() every time**
-- Formula is checking OFFSET correctly
-- This means Column O has no value yet (normal)
-- Timestamp will be fixed once sent
-
-**Need to reset formula?**
-1. Click on M2
-2. Delete content
-3. Re-enter formula
-4. Press Enter
-
-### Formula Components Explained
-
-```javascript
-=IF(J2="solved",                 // 1. Check if Status = solved
-    IF(OFFSET(J2, 0, 5)<>"",     // 2. If yes, check if +5 col has value
-       OFFSET(J2, 0, 5),          // 3. If yes, use that value
-       NOW()                       // 4. If no, use current time
-    ),                             // 5. End inner IF
-    ""                             // 6. If Status ≠ solved, empty
-)                                  // 7. End outer IF
-```
-
-### Alternative: Simpler Formula
-
-If you just want timestamp when status changes:
-
-```javascript
-=IF(J2="solved", NOW(), "")
-```
-
-**Note:** This will update every time sheet recalculates, showing current time instead of locked timestamp.
-
-### Advanced: With Status Monitor Trigger
-
-Your `StatusMonitor.gs` can also set this value:
-
-```javascript
-// In StatusMonitor.gs, after sending email:
-dataSheet.getRange(actualRowIndex, 13).setValue(new Date());
-// Column M = Column 13
-```
-
----
-
-## Integration with StatusMonitor
-
-### What Column M Does
-
-1. **Tracks email delivery time**
-   - When Status = "Solved"
-   - M column auto-fills with timestamp
-
-2. **Integrates with triggers**
-   - StatusMonitor checks Column M
-   - If M2 has timestamp → Email was sent
-   - Prevents duplicate emails
-
-3. **Provides audit trail**
-   - Shows when resolution was notified
-   - Easy to see email delivery history
-
-### Workflow Integration
-
-```
-StatusMonitor Trigger (Every 30 min)
-    ↓
-1. Scan Column J for "Solved" status
-2. Check Column M (Mail column)
-3. If M is empty → Send email, set Column M = NOW()
-4. If M has value → Skip (already sent)
-5. Store email delivery record
-```
-
----
-
-## Testing the Formula
-
-### Manual Test
-
-1. Add test data to row 2
-2. Set J2 = "Solved"
-3. M2 should show timestamp (like: 6/17/2026 2:30:00 PM)
-4. Change J2 back to "Pending"
-5. M2 should clear (become empty)
-6. Change J2 to "Solved" again
-7. M2 should show new timestamp
-
-### Bulk Test (First 10 rows)
-
-1. Set J2:J11 = "Solved"
-2. M2:M11 should all populate with timestamps
-3. Check if all timestamps appear
-4. Reset J column back to "Pending"
-5. M column should clear
-
----
-
-## Reference
-
-- **Cell Address**: M2 (and down)
-- **Column Name**: Mail
-- **Data Type**: DateTime (Timestamp)
-- **Update Frequency**: Real-time (on sheet change)
-- **Related Columns**: J (Status), K-L (Remarks area)
-- **Formula Type**: Array formula (MAP/LAMBDA)
-
+See [SETUP_GUIDE.md](./SETUP_GUIDE.md) for all trigger setup steps and [SHEET_SCHEMA.md](./SHEET_SCHEMA.md) for the sheet layout.

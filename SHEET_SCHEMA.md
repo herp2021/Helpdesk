@@ -2,13 +2,13 @@
 
 ## Overview
 
-The ERP Helpdesk system uses these sheets:
-1. **Helpdesk Form** - Direct form responses (9 columns)
-2. **Data** - Master tracking and processing (13+ columns)
+The helpdesk system uses these sheets:
+1. **Support Helpdesk** - Direct form responses
+2. **Data** - Master tracking and processing (including notification tracking in Columns Y-Z)
 
 ---
 
-## Sheet 1: "Helpdesk Form"
+## Sheet 1: "Support Helpdesk"
 
 This sheet stores direct Google Form submissions.
 
@@ -17,21 +17,21 @@ This sheet stores direct Google Form submissions.
 | Col | Header | Type | Auto | Source |
 |-----|--------|------|------|--------|
 | A | Timestamp | DateTime | ✅ | Form (submission time) |
-| B | ID | Text | ✅ | Form (auto-assigned) |
+| B | Ticket ID | Text | ✅ | Assigned by `onFormSubmit` |
 | C | Select Your Store | Text | ❌ | Form dropdown |
 | D | Your Name | Text | ❌ | Form answer |
 | E | Your Contact No. | Text | ❌ | Form answer |
-| F | ERP Order No. / Requisition No. | Text | ❌ | Form answer |
-| G | Issue Description | Text | ❌ | Form answer |
-| H | Choose Module | Text | ❌ | Form dropdown |
-| I | Remarks | Text | ❌ | Form answer |
+| F | Category | Text | ❌ | Form answer |
+| G | Issue Details | Text | ❌ | Form answer |
+| H | Priority | Text | ❌ | Form answer |
+| I | Store Remarks | Text | ❌ | Form answer |
 
 ### Example Data
 
 ```
 A           | B   | C       | D        | E          | F      | G              | H         | I
-2026-06-17  | 1   | Store A | John Doe | 9876543210 | ORD001 | Printer broken | Technical | Not tested
-2026-06-17  | 2   | Store B | Jane Sm. | 9876543211 | REQ002 | Login issues   | Software  | Urgent
+2026-06-17  | 1   | Store 01 - North | Contact 1 | +91-00000-00000 | ORD001 | Printer broken | Technical | Not tested
+2026-06-17  | 2   | Store 02 - South | Contact 2 | +91-00000-00000 | REQ002 | Login issues   | Software  | Urgent
 ```
 
 ### Auto-Fill Process
@@ -39,10 +39,10 @@ A           | B   | C       | D        | E          | F      | G              | 
 ```
 Google Form (https://forms.gle)
     ↓ (auto-submits when form is submitted)
-Helpdesk Form Sheet (Columns A-I)
+Support Helpdesk Sheet
     ↓ (trigger processes)
 OnFormSubmit() Function
-    ├─→ Read from Helpdesk Form
+    ├─→ Read from Support Helpdesk
     ├─→ Copy to Data Sheet
     ├─→ Send confirmation email
     └─→ Complete
@@ -58,69 +58,46 @@ Master tracking sheet with processed ticket information.
 
 | Col | Header | Type | Auto | Manual | Notes |
 |-----|--------|------|------|--------|-------|
-| A | SL | Number | ✅ | ❌ | Auto-increment: =ROW()-1 |
-| B | Store Name | Text | ✅ | ❌ | From form, copied by trigger |
-| C | Date | Date | ✅ | ❌ | From form, creation date |
-| D | Date1 | Date | ❌ | ✅ | Optional additional date |
-| E | Who Called | Text | ✅ | ❌ | From form (Your Name) |
-| F | Reference No | Text | ✅ | ❌ | From form (Order/Req No.) |
-| G | Reference | Text | ❌ | ✅ | Manual reference field |
-| H | Module Issue | Text | ✅ | ❌ | From form (Choose Module) |
-| I | Assigned To | Text | ❌ | ✅ | Manual: staff member name |
-| J | Status | Dropdown | ❌ | ✅ | Pending/In Progress/Solved |
-| K | Error Source | Text | ❌ | ✅ | Manual: where error originated |
-| L | Remarks | Text | ❌ | ✅ | Manual: internal notes |
-| M | Mail | DateTime | ✅ | ❌ | Formula: Email sent timestamp |
+| A | Ticket ID | Text | — | — | Not populated by `syncToDataSheet`; current sidebar code reads this column |
+| B | Store Name | Text | ✅ | ❌ | From form |
+| C | Submitted At | DateTime | ✅ | ❌ | From form |
+| D | Date | Date | ✅ | ❌ | Formula based on Column C |
+| E | Staff Name | Text | ✅ | ❌ | From form; contact number is stored as a cell note |
+| F | Category | Text | ✅ | ❌ | From form |
+| G | Issue Details | Text | ✅ | ❌ | Store issue/remarks and support remarks |
+| H | Priority | Text | ✅ | ❌ | From form |
+| I | Assigned To | Text | ❌ | ✅ | Manual |
+| J | Status | Dropdown | ❌ | ✅ | Pending/In Progress/Solved/Escalated |
+| K-L | Reserved/manual fields | Text | ❌ | ✅ | Optional |
+| M | Store Details Note | Note | ✅ | ❌ | Script attaches contact/remarks as a cell note; not a timestamp |
+| N-X | Reserved | — | — | — | No notification logic uses these columns |
+| Y | Solved At | DateTime | ✅ | ❌ | Static timestamp set by `onEdit` when status becomes Solved |
+| Z | Notification Sent | Text | ✅ | ❌ | `SENT` after resolution email succeeds; blank means not notified |
 
 ### Example Data
 
-```
-A | B       | C          | D | E        | F      | G | H         | I       | J          | K     | L           | M
-1 | Store A | 2026-06-17 |   | John Doe | ORD001 |   | Technical | Manager| Solved     | Code  | Fixed bug   | 2026-06-17
-2 | Store B | 2026-06-17 |   | Jane Sm. | REQ002 |   | Software  | Staff  | Pending    |       | In review   |
-3 | Store A | 2026-06-17 |   | Bob      | ORD002 |   | Hardware  |        | In Prog.   |       | Testing     |
-```
+The script writes Columns B-H and J for each new row; A is not populated by the current sync function. Columns Y and Z are set later by edit and notification processing.
+
+| A | B | C | D | E | F | G | H | I | J | Y | Z |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| *(blank)* | Store 01 - North | Submission time | Date | Contact 1 | Support | Ticket details | Normal | Manager | Solved | Solved timestamp | SENT |
 
 ---
 
 ## Special Formulas
 
-### Column A (SL) - Sequential Row Number
+### Column D - Date from Submission Timestamp
 
-**Formula (Row 2 only):**
+`syncToDataSheet` inserts this formula for each new row:
 ```javascript
-=ROW()-1
+=IF(C2="","",INT(C2))
 ```
 
-**Or entire column (more reliable):**
-```javascript
-=SEQUENCE(COUNTA(B:B))
-```
+### Columns Y and Z - Resolution Notification Tracking
 
-**Purpose:** Auto-increment row numbers (1, 2, 3...)
-**Updates:** Automatic when new rows added
+There is no Mail timestamp formula in Column M. When Column J changes to `Solved`, the `onEdit` handler writes a static resolution timestamp to Column Y. `checkStatusAndNotify` scans Columns J and Z, groups unsent solved tickets by store, and marks the corresponding Column Z cells `SENT` only after the combined email succeeds.
 
-### Column M (Mail) - Email Timestamp
-
-**Formula (Row 2, applies to all rows):**
-```javascript
-=MAP(J2:J2000, LAMBDA(row, IF(row="solved", IF(OFFSET(row, 0, 5)<>"", OFFSET(row, 0, 5), NOW()), "")))
-```
-
-**How it works:**
-1. Check if Column J (Status) = "solved" (lowercase)
-2. If yes:
-   - Check Column O (offset +5) for existing value
-   - If has value: Use that (email already sent)
-   - If empty: Use NOW() (current timestamp)
-3. If no: Leave empty
-
-**Purpose:** Auto-fill email sent timestamp when status changes to Solved  
-**Updates:** Real-time on sheet change  
-**Example:**
-- Status = "Pending" → M = empty
-- Status = "In Progress" → M = empty  
-- Status = "Solved" → M = timestamp (e.g., 6/17/2026 2:30 PM)
+See [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) for the trigger flow and behavior.
 
 ---
 
@@ -133,12 +110,12 @@ A | B       | C          | D | E        | F      | G | H         | I       | J  
 ```
 1. User submits form at: https://forms.gle
 
-2. Form auto-populates Helpdesk Form sheet:
+2. Form auto-populates Support Helpdesk sheet:
    A2: 2026-06-17 10:30 (timestamp)
    B2: 1 (auto ID)
-   C2: Store A (selected)
-   D2: John Doe (name)
-   E2: 9876543210 (phone)
+   C2: Store 01 - North (selected)
+   D2: Contact 1 (name)
+   E2: +91-00000-00000 (phone)
    F2: ORD001 (order no.)
    G2: Printer broken (issue)
    H2: Technical (module)
@@ -146,16 +123,17 @@ A | B       | C          | D | E        | F      | G | H         | I       | J  
 
 3. OnFormSubmit trigger runs automatically:
    - Copies data to Data sheet row 2
-   - A2: 1 (=ROW()-1)
-   - B2: Store A
-   - C2: 2026-06-17
-   - E2: John Doe
+   - B2: Store 01 - North
+   - C2: 2026-06-17 10:30 (submitted at)
+   - D2: Date derived from C2
+   - E2: Contact 1
    - F2: ORD001
    - H2: Technical
    - J2: "Pending" (default status)
-   - M2: (empty, status not Solved yet)
+   - Y2: (empty until status becomes Solved)
+   - Z2: (empty until notification email succeeds)
 
-4. Confirmation email sent to store_a@[MASKED]
+4. Confirmation email sent to the configured store address
 ```
 
 **Day 2: Assignment**
@@ -164,7 +142,7 @@ A | B       | C          | D | E        | F      | G | H         | I       | J  
 Staff manually updates Data sheet:
    I2: "Manager" (Assigned To)
    J2: "In Progress" (Status changed)
-   M2: (still empty, not Solved yet)
+   Y2: (empty, not yet solved)
 ```
 
 **Day 3: Resolution**
@@ -172,36 +150,33 @@ Staff manually updates Data sheet:
 ```
 Staff marks as resolved:
    J2: "Solved" (Status changed to solved - lowercase)
-   M2: AUTO-FILLS → 2026-06-17 14:30:00 (timestamp)
+   Y2: Static timestamp written by `onEdit`
 
-StatusMonitor trigger (every 30 min):
-   - Detects J2 = "Solved"
-   - Checks M2 (has timestamp = email sent before?)
-   - If first time: Sends resolution email
-   - M2 stays locked with original timestamp
+StatusMonitor trigger (every 30 minutes, 10:00-20:00 project time):
+   - Scans Columns J and Z
+   - Groups unsent solved tickets by store and sends one combined email per store
+   - Writes SENT to Column Z after the email succeeds
    
-   - Next run: Sees M2 already has value, SKIPS
+   - Next run: Sees `SENT` in Z and skips the row
 ```
 
 ---
 
-## Field Mapping: Form → Helpdesk Form → Data
+## Field Mapping: Form → Support Helpdesk → Data
 
 ### Processing Pipeline
 
-```
-Google Form Field                  Helpdesk Form    Data Sheet    Processing
-═══════════════════════════════════════════════════════════════════════════════
-Form Timestamp              →       Column A         Column C      Auto-copied
-Form ID                     →       Column B         (not used)    Auto-assigned
-Select Your Store           →       Column C         Column B      Copied, formatted
-Your Name                   →       Column D         Column E      Copied
-Your Contact No.            →       Column E         (in notes)    Copied
-ERP Order No. / Req No.     →       Column F         Column F      Copied
-Issue Description           →       Column G         Column H      Copied & formatted
-Choose Module               →       Column H         Column H      Copied
-Remarks                     →       Column I         Column L      Copied
-```
+| Google Form field | Support Helpdesk | Data sheet | Processing |
+|---|---|---|---|
+| Timestamp | A | C | Copied |
+| Ticket ID | B | Embedded in G | Added to details text |
+| Select Your Store | C | B | Copied |
+| Staff Name | D | E | Copied |
+| Contact Number | E | E cell note | Stored as a note |
+| Category | F | F | Copied |
+| Issue Details | G | G | Cleaned and formatted |
+| Priority | H | H | Copied |
+| Store Remarks | I | G text and M note | Included in details/note |
 
 ---
 
@@ -213,8 +188,8 @@ Remarks                     →       Column I         Column L      Copied
 |--------|---------|------------------|
 | Pending | New ticket, awaiting assignment | No |
 | In Progress | Being worked on | No |
-| Solved | Issue resolved, ready to notify | **YES** |
-| Closed | Notification sent (optional) | No |
+| Solved | Issue resolved, ready to notify | Yes, queued for status monitor |
+| Escalated | Escalated for follow-up | No |
 
 ### Status Workflow
 
@@ -222,94 +197,89 @@ Remarks                     →       Column I         Column L      Copied
 Ticket Created
     ↓
 J2 = "Pending"
-M2 = empty
+Y2 = empty; Z2 = empty
     ↓ (staff reviews)
     ↓
 J2 = "In Progress"
-M2 = empty
+Y2 = empty; Z2 = empty
     ↓ (issue resolved)
     ↓
-J2 = "Solved" ← TRIGGERS: M2 formula auto-fills
-M2 = 2026-06-17 14:30:00 ← StatusMonitor sees this
+J2 = "Solved" ← onEdit writes a timestamp to Y2
+Y2 = 2026-06-17 14:30:00
+Z2 = empty ← StatusMonitor considers this row unsent
     ↓ (email sent)
     ↓
-J2 = "Closed" (optional, staff manually updates)
-M2 = 2026-06-17 14:30:00 (unchanged)
+Z2 = "SENT" ← written only after the email succeeds
 ```
 
 ### Case Sensitivity
 
-- Formula checks for **lowercase "solved"**
-- Valid: "solved", "SOLVED" (auto-converted)
-- Invalid: "Solved!", "resolve", "Done"
+- `onEdit` and `checkStatusAndNotify` compare status case-insensitively after trimming whitespace.
+- `onEdit` clears the Column Y timestamp when status becomes `Pending`, `Escalated`, or blank.
 
 ---
 
-## Email Notification Trigger (Column M)
+## Email Notification Tracking (Columns Y and Z)
 
-### How Column M Works
+### How the Tracking Works
 
 **When Status Changes to "Solved":**
 
 ```
-1. Formula in M2 activates
-2. Checks if this is first time (OFFSET cell empty?)
-3. If first time: Sets M2 = NOW() (current timestamp)
-4. If already has value: Keeps existing timestamp
-5. Result: Locked timestamp showing email time
+1. onEdit writes a static timestamp to Column Y if it is empty.
+2. checkStatusAndNotify finds rows whose Column J is Solved and Column Z is blank.
+3. It groups eligible tickets by store and sends one combined email per store.
+4. After a successful send, it writes SENT to Column Z for those rows.
 ```
 
 **StatusMonitor Trigger Integration:**
 
 ```
-Every 30 minutes:
+Every 30 minutes, between 10:00 and 20:00 project time:
     ↓
-Scan Column J for "Solved"
+Scan Columns J and Z for solved, unsent rows
     ↓
-Check Column M:
-    - If empty: Email not sent → SEND EMAIL
-    - If has timestamp: Email already sent → SKIP
+Group eligible rows by store and check email quota
     ↓
-After sending: M stays same (locked timestamp)
+Send combined email per store; then mark successful rows SENT in Z
 ```
 
 ---
 
 ## Column Purposes Summary
 
-### Information Columns (B-E)
-- **B: Store Name** - Which store/location
-- **C: Date** - When ticket created
-- **E: Who Called** - Person who reported issue
+### Information Columns (B-F)
+- **B: Store Name** - Must match `STORE_EMAIL_MAP`
+- **C: Submitted At** - Form submission time
+- **D: Date** - Date formula derived from Column C
+- **E: Staff Name** - Person who reported the issue
+- **F: Category** - Ticket category
 
-### Reference Columns (F-H)
-- **F: Reference No** - Related order/requisition number
-- **G: Reference** - Additional reference (optional)
-- **H: Module Issue** - Category/module of issue
+### Issue Columns (G-H)
+- **G: Issue Details** - Issue text plus ticket ID and remarks
+- **H: Priority** - Form priority
 
 ### Tracking Columns (I-L)
 - **I: Assigned To** - Staff handling ticket
 - **J: Status** - Current ticket state
-- **K: Error Source** - Where problem originated
-- **L: Remarks** - Internal notes/comments
+- **K-L: Optional/manual tracking fields**
+- **M: Store details note** - Context note, not notification state
 
-### Auto Columns (A, M)
-- **A: SL** - Auto-increment row counter
-- **M: Mail** - Auto timestamp when Solved
+### Notification Columns (Y-Z)
+- **Y: Solved At** - Static timestamp recorded when status is set to Solved
+- **Z: Notification Sent** - `SENT` after the resolution email succeeds
 
 ---
 
 ## Validation Rules
 
 ### Required Fields
-- Column B (Store Name) - Must match form dropdown
-- Column C (Date) - Auto-filled
-- Column H (Module Issue) - Auto-filled
+- Column B (Store Name) - Must match `STORE_EMAIL_MAP`
+- Column C (Submitted At) - Copied from the form
+- Column J (Status) - Defaults to `Pending`
 
 ### Optional Fields
-- Column D (Date1) - Can be empty
-- Column G (Reference) - Can be empty
-- Column K (Error Source) - Can be empty
+- Columns I, K, and L - Assignment and optional tracking fields
 
 ### Dropdown Values
 
@@ -317,20 +287,19 @@ After sending: M stays same (locked timestamp)
 - Pending
 - In Progress
 - Solved
-- Closed
+- Escalated
 
 ---
 
 ## Performance & Optimization
 
-### Row Limits
-- Active Data rows: ~1000 recommended
-- Archive old tickets when > 2000 rows
-- Formula covers J2:J2000
+### Processing
+- `checkStatusAndNotify` reads only Columns J and Z to find unsent solved tickets.
+- The sidebar reads only the needed columns for pending tickets.
 
 ### Optimization Tips
-1. Archive solved+notified tickets > 90 days
-2. Keep Email column M formula simple
+1. Archive solved and notified tickets according to your retention policy.
+2. Keep the notification marker in Column Z intact to prevent duplicate emails.
 3. Clear test/dummy rows regularly
 4. Monitor trigger execution logs
 
@@ -359,7 +328,7 @@ dataSheet.getRange(targetRow, 14).setValue(priority);  // Column N
 ## Backup & Recovery
 
 ### Critical Data
-- **Helpdesk Form**: Form auto-saves, cannot be lost
+- **Support Helpdesk**: Form auto-saves, cannot be lost
 - **Data**: Master tracking - MUST backup regularly
 - **Archive**: Old tickets - backup monthly
 
@@ -375,6 +344,5 @@ dataSheet.getRange(targetRow, 14).setValue(priority);  // Column N
 ## Related Documentation
 
 - [SETUP_GUIDE.md](./SETUP_GUIDE.md) - How to set up
-- [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) - Formula details
-- [TRIGGER_SETUP.md](./TRIGGER_SETUP.md) - Trigger configuration
+- [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) - Notification tracking details
 - Form: https://forms.gle

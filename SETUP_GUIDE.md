@@ -14,14 +14,14 @@
 
 This form is already set up with the correct fields:
 - Timestamp (auto)
-- ID (auto)
+- Ticket ID (assigned by the script in the response sheet)
 - Select Your Store
 - Your Name
 - Your Contact No.
-- ERP Order No. / Requisition No.
-- Issue Description
-- Choose Module
-- Remarks
+- Category
+- Issue Details
+- Priority
+- Store Remarks
 
 **Submitters can fill out and submit the form directly using the above link.**
 
@@ -32,27 +32,27 @@ This form is already set up with the correct fields:
 ### 2.1 Create or Use Your Google Sheet
 
 1. Go to [Google Drive](https://drive.google.com)
-2. Create new or open existing Google Sheet named **"ERP Helpdesk"**
+2. Create or open the spreadsheet used by the Apps Script project
 3. **Copy the Spreadsheet ID** from URL:
    - URL: `https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit`
    - Save this ID for step 3
 
-### 2.2 Create "Helpdesk Form" Sheet
+### 2.2 Create "Support Helpdesk" Sheet
 
-1. Rename first sheet to **"Helpdesk Form"**
+1. Name the linked response sheet **"Support Helpdesk"** (the exact name expected by `onFormSubmit`)
 2. Add these headers in row 1:
 
 | Col | Header |
 |-----|--------|
 | A | Timestamp |
-| B | ID |
+| B | Ticket ID |
 | C | Select Your Store |
 | D | Your Name |
 | E | Your Contact No. |
-| F | ERP Order No. / Requisition No. |
-| G | Issue Description |
-| H | Choose Module |
-| I | Remarks |
+| F | Category |
+| G | Issue Details |
+| H | Priority |
+| I | Store Remarks |
 
 ### 2.3 Link Form to Sheet
 
@@ -60,10 +60,10 @@ This form is already set up with the correct fields:
 2. Click **"Responses"** tab (top right)
 3. Click **"Link to spreadsheet"** icon (📊)
 4. Select your **"ERP Helpdesk"** spreadsheet
-5. Select (or create) **"Helpdesk Form"** sheet
+5. Select (or create) **"Support Helpdesk"** sheet
 6. Click **"Create"**
 
-**Now form responses will auto-populate in the sheet!**
+**Now form responses will auto-populate in the sheet!** The script's submission trigger must be a spreadsheet form-submit trigger.
 
 ### 2.4 Create "Data" Sheet
 
@@ -72,44 +72,31 @@ This form is already set up with the correct fields:
 
 | Col | Header | Notes |
 |-----|--------|-------|
-| A | SL | Auto-increment formula |
+| A | Ticket ID | Not populated by the current `syncToDataSheet` function |
 | B | Store Name | From form |
-| C | Date | From form |
-| D | Date1 | Manual field |
-| E | Who Called | From form |
-| F | Reference No | From form |
-| G | Reference | Manual field |
-| H | Module Issue | From form |
+| C | Submitted At | From form |
+| D | Date | Formula based on Column C |
+| E | Staff Name | From form |
+| F | Category | From form |
+| G | Issue Details | From form, including store and support remarks |
+| H | Priority | From form |
 | I | Assigned To | Manual |
-| J | Status | Dropdown: Pending/In Progress/Solved |
-| K | Error Source | Manual |
-| L | Remarks | Manual |
-| M | Mail | Email timestamp formula |
+| J | Status | Dropdown: Pending/In Progress/Solved/Escalated |
+| K-L | Reserved/manual fields | Optional |
+| M | Store details note | Contact/remarks note; not a mail timestamp |
+| Y | Solved At | Static timestamp set by `onEdit` when status becomes Solved |
+| Z | Notification Sent | `SENT` after the resolution email succeeds |
 
-### 2.5 Add SL Formula (Column A)
+### 2.5 Date Formula (Column D)
 
-1. Click on cell **A2**
-2. Enter this formula:
+`syncToDataSheet` inserts this formula for each new row in Column D:
    ```
-   =ROW()-1
+   =IF(C2="","",INT(C2))
    ```
-3. Or use this for entire column:
-   ```
-   =SEQUENCE(COUNTA(B:B))
-   ```
-4. Copy down to row 1000
 
-### 2.6 Add Mail Formula (Column M)
+### 2.6 Email tracking columns (Y and Z)
 
-1. Click on cell **M2**
-2. Enter this formula:
-   ```
-   =MAP(J2:J2000, LAMBDA(row, IF(row="solved", IF(OFFSET(row, 0, 5)<>"", OFFSET(row, 0, 5), NOW()), "")))
-   ```
-3. Press **Enter**
-4. Formula auto-applies to all rows below
-
-**See [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) for detailed formula explanation.**
+Do not install a formula in Column M. `time.gs` writes the solved timestamp to Column Y, and `StatusMonitor.gs` writes `SENT` to Column Z only after the resolution email succeeds. See [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) for details.
 
 ---
 
@@ -122,40 +109,13 @@ This form is already set up with the correct fields:
 
 ### 3.2 Create Script Files
 
-#### Create OnFormSubmit.gs
-1. Create file: **File** → **New** → **Script file**
-2. Name it **"OnFormSubmit"**
-3. Copy code from `OnFormSubmit.gs` from this repository
-4. Update line 14:
+Copy all `.gs` files and `sidebar.html` from this repository into the Apps Script project, preserving the file names. In particular, `config.gs`, `OnFormSubmit.gs`, `StatusMonitor.gs`, `sidebar_logic.gs`, `time.gs`, and `warnings.gs` are required for the documented flows.
+
+Set the spreadsheet ID placeholder in `OnFormSubmit.gs` and `StatusMonitor.gs`:
    ```javascript
-   const spreadsheetId = "YOUR_SPREADSHEET_ID_HERE";
+   const spreadsheetId = "YOUR_SPREADSHEET_ID";
    ```
-5. Update store email map (lines 24-66) with actual emails
-6. Update phone numbers (line 162) with real contact info
-
-#### Create StatusMonitor.gs
-1. Create file: **File** → **New** → **Script file**
-2. Name it **"StatusMonitor"**
-3. Copy code from `StatusMonitor.gs`
-4. Update `spreadsheetId` (line 27)
-5. Update store email map (lines 43-85)
-6. Update phone numbers (line 119)
-7. Update CC email (line 109)
-
-#### Create sidebar_logic.gs
-1. Create file: **File** → **New** → **Script file**
-2. Name it **"sidebar_logic"**
-3. Copy code from `sidebar_logic.gs`
-
-#### Create sidebar.html
-1. Create file: **File** → **New** → **HTML file**
-2. Name it **"sidebar"**
-3. Copy code from `sidebar.html`
-
-#### Create time.gs
-1. Create file: **File** → **New** → **Script file**
-2. Name it **"time"**
-3. Copy code from `time.gs`
+Update `STORE_EMAIL_MAP` in `config.gs` with the actual store names and email addresses, and replace generic support contact placeholders if needed.
 
 ### 3.3 Save and Deploy
 
@@ -175,12 +135,16 @@ This form is already set up with the correct fields:
 3. Configure:
    - **Function to execute**: `onFormSubmit`
    - **Deployment**: Head deployment
-   - **Event source**: From form
+   - **Event source**: From spreadsheet
    - **Event type**: On form submit
    - **Failure notification**: Email immediately
 4. Click **"Save"**
 
+Create this installable trigger once. The linked form writes responses to the spreadsheet; the handler reads the spreadsheet event's row.
+
 ### 4.2 Install StatusMonitor Trigger (Every 30 min)
+
+If existing rows are already solved and should not receive notifications, run `markExistingAsSent()` once before creating this trigger. Leave this step out if those rows should be notified.
 
 1. Click **"+ Create new trigger"**
 2. Configure:
@@ -192,7 +156,7 @@ This form is already set up with the correct fields:
    - **Failure notification**: Email immediately
 3. Click **"Save"**
 
-### 4.3 Install Dashboard Update Trigger (Every hour)
+### 4.3 Install Unassigned-Ticket Alert Trigger (Every hour)
 
 1. Click **"+ Create new trigger"**
 2. Configure:
@@ -204,16 +168,11 @@ This form is already set up with the correct fields:
    - **Failure notification**: Email immediately
 3. Click **"Save"**
 
-### 4.4 Install Edit Trigger (On manual entry)
+### 4.4 Enable edit handlers
 
-1. Click **"+ Create new trigger"**
-2. Configure:
-   - **Function to execute**: `onEdit`
-   - **Deployment**: Head deployment
-   - **Event source**: From spreadsheet
-   - **Event type**: On edit
-   - **Failure notification**: Email immediately
-3. Click **"Save"**
+`time.gs` defines `onEdit(e)`, a simple spreadsheet trigger; it runs automatically and should not be installed a second time. It records Column B entry dates and the Column Y solved timestamp.
+
+To install header protection, run `setupDataHeaderProtection()` once from the Apps Script editor and authorize it. This function creates the separate `warningOnEdit` installable trigger and removes an existing trigger for that handler before recreating it.
 
 ---
 
@@ -221,33 +180,26 @@ This form is already set up with the correct fields:
 
 ### 5.1 Update Store Email Map
 
-In both `OnFormSubmit.gs` and `StatusMonitor.gs`:
+In `config.gs`:
 
-1. Find the `storeEmailMap` object
-2. Replace `store_a@[MASKED]` with actual store email addresses
+1. Find `STORE_EMAIL_MAP`
+2. Replace placeholder addresses with actual store email addresses
 3. Ensure store names match your form dropdown options
 
 Example:
 ```javascript
-const storeEmailMap = {
-  "Store A": "storea@company.com",
-  "Store B": "storeb@company.com",
+const STORE_EMAIL_MAP = {
+  "Store 01 - North": "store01@example.com",
+  "Store 02 - South": "store02@example.com",
   // ... more stores
 };
 ```
 
-### 5.2 Update CC Email
+### 5.2 Update Support Contact
 
-In `StatusMonitor.gs` (line 109):
+Replace the generic support contact in the email templates if required:
 ```javascript
-cc: "manager@company.com",  // Update this
-```
-
-### 5.3 Update Phone Numbers
-
-In both files, update phone numbers. Example:
-```javascript
-"033 4041 5091 | 033 4530 4358 | 033 4041 5066"
+"+91-00000-00000"
 ```
 
 ---
@@ -258,7 +210,7 @@ The dashboard adds a custom menu to your sheet.
 
 When you open the sheet, you'll see:
 - **"🔴 ERP Tools (3)"** - 3 unassigned pending tickets
-- Click **"Open Pending Analysis"** to see the dashboard
+- Click **"Open ERP Assistant"** to see the dashboard
 
 ---
 
@@ -270,25 +222,25 @@ When you open the sheet, you'll see:
 2. Fill out and submit a test response
 3. Wait ~5 seconds, then refresh your sheet
 4. Verify:
-   - Row appears in "Helpdesk Form" sheet
+   - Row appears in "Support Helpdesk" sheet
    - Data synced to "Data" sheet
-   - Column A (SL) auto-filled
-   - Column M (Mail) is empty (status not Solved yet)
+   - Column J starts as `Pending`
+   - Column D contains the date derived from Column C
    - Confirmation email received (check spam)
 
 ### 7.2 Test Status Notification
 
 1. In "Data" sheet, find your test row
 2. Change Column J (Status) to **"Solved"**
-3. Observe Column M (Mail):
-   - Should auto-fill with current timestamp
-4. Wait for next trigger (30 minutes max)
-5. Verify resolution email received
+3. Observe Column Y: a static timestamp is set when status changes to `Solved`
+4. Wait for the next status-monitor run (within 30 minutes during its 10:00-20:00 operating window)
+5. After a successful resolution email, Column Z should contain `SENT`
+6. Verify resolution email received
 
 ### 7.3 Test Dashboard
 
 1. Open your Google Sheet
-2. Click **"ERP Tools"** → **"Open Pending Analysis"**
+2. Click **"ERP Tools"** (or the pending-count menu label) → **"Open ERP Assistant"**
 3. Sidebar opens showing pending tickets
 4. Click on store to navigate to that row
 
@@ -297,7 +249,7 @@ When you open the sheet, you'll see:
 ## Troubleshooting
 
 ### Form not submitting to sheet?
-- Check form is linked to "Helpdesk Form" sheet
+- Check form is linked to "Support Helpdesk" sheet
 - Verify link is correct in Step 2.3
 - Try linking again
 
@@ -305,21 +257,21 @@ When you open the sheet, you'll see:
 - Update the `spreadsheetId` in your scripts
 - Verify the ID matches your actual sheet
 
-### "Sheet 'Helpdesk Form' not found"
-- Ensure sheet is named exactly **"Helpdesk Form"** (case-sensitive)
+### "Sheet 'Support Helpdesk' not found"
+- Ensure the form response sheet is named exactly **"Support Helpdesk"** (case-sensitive)
 - Rename if necessary
 
 ### Emails not sending?
-- Check office hours (10 AM - 7 PM)
+- Check the relevant function's operating hours (status notifications run 10:00-20:00; unassigned alerts run 10:00-19:00)
 - Verify email addresses in configuration
 - Check Apps Script execution logs
-- Verify Column J status is exactly "Solved" (lowercase)
+- For resolution messages, verify Column J is `Solved`, Column Z is blank, and the store has a valid address in `STORE_EMAIL_MAP`
 
-### Column M (Mail) not updating?
-- Verify formula is in M2: `=MAP(J2:J2000, LAMBDA(...))`
-- Check that Status (Column J) = "solved" (lowercase)
-- Try clearing M2 and re-entering formula
-- Ensure Status dropdown includes "Solved" option
+### Resolution notification not sent?
+- Check that Column J is `Solved` and Column Z is blank
+- Check that the store has a valid address in `STORE_EMAIL_MAP`
+- `checkStatusAndNotify` runs every 30 minutes and only sends from 10:00 through 19:59 in the project timezone
+- Check Apps Script execution logs and the remaining daily email quota
 
 ### Triggers not firing?
 - Verify triggers are created in Apps Script
@@ -336,11 +288,9 @@ When you open the sheet, you'll see:
 1. Train staff to use the form: https://forms.gle
 2. Monitor the "Data" sheet for incoming tickets
 3. Update "Assigned To" and "Status" columns as needed
-4. Watch Column M auto-fill when tickets are marked "Solved"
+4. Watch Column Y record the solved timestamp and Column Z record successful notification
 5. Monitor dashboard for pending tickets
 
 For more information:
-- [TRIGGER_SETUP.md](./TRIGGER_SETUP.md) - Trigger configuration details
 - [SHEET_SCHEMA.md](./SHEET_SCHEMA.md) - Data structure documentation
-- [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) - Email timestamp formula
-- [CONFIG_TEMPLATE.js](./CONFIG_TEMPLATE.js) - Configuration reference
+- [MAIL_COLUMN_FORMULA.md](./MAIL_COLUMN_FORMULA.md) - Email notification tracking columns

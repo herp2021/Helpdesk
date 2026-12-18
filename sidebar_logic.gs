@@ -74,7 +74,7 @@ function checkUnassignedAndNotify() {
   // Only take action if there are tickets waiting for assignment
   if (unassignedCount > 0) {
     MailApp.sendEmail({
-      to: "erphimalaya@gmail.com",
+      to: "erp.core@example.com",
       subject: `[Alert] ${unassignedCount} Unassigned Pending Tasks in ERP Sheet`,
       body: `Hello Team,\n\nThere are currently ${unassignedCount} unassigned pending tasks in the Data sheet.\n\nPlease assign them as soon as possible.\n\nRows pending: ${analysis.unassigned.join(', ')}`
     });
@@ -274,8 +274,8 @@ function sendCustomStoreEmail(data) {
 ${message}
 
 Thanks & Regards,
-Team ERP
-033 4041 5091 | 033 4530 4358
+Support Team
++91-00000-00000
 Please send your REPLY to THIS MAIL only`;
 
 const mailOptions = {

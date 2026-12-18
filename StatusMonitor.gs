@@ -31,7 +31,7 @@ function checkStatusAndNotify() {
   }
 
   try {
-    const spreadsheetId = "1oHeb_Vm2MyGo3h-pkRW9eTnd7IvgHlnmCctb-gJdPoI";
+    const spreadsheetId = "YOUR_SPREADSHEET_ID";
     const ss = SpreadsheetApp.openById(spreadsheetId);
     const dataSheet = ss.getSheetByName("Data");
 
@@ -151,15 +151,15 @@ function checkStatusAndNotify() {
                 plainDetails +
                 "If you require further assistance regarding these matters, please feel free to contact us.\n\n" +
                 "Thanks & Regards\n" +
-                "Team ERP\n" +
-                "033 4041 5091 | 033 4530 4358",
+                "Support Team\n" +
+                "+91-00000-00000",
           htmlBody: "Hello " + storeName + " Team,<br><br>" +
                     introLine + "<br><br>" +
                     htmlDetails +
                     "If you require further assistance regarding these matters, please feel free to contact us.<br><br>" +
                     "Thanks & Regards<br>" +
-                    "Team ERP<br>" +
-                    "033 4041 5091 | 033 4530 4358"
+                    "Support Team<br>" +
+                    "+91-00000-00000"
         });
 
         // Mark ALL rows for this store as SENT in Column Z
@@ -225,7 +225,7 @@ function formatIssueDescriptionHtml(text) {
  * RUN THIS ONCE: Marks all current "Solved" rows as "SENT" in Column Z
  */
 function markExistingAsSent() {
-  const spreadsheetId = "1oHeb_Vm2MyGo3h-pkRW9eTnd7IvgHlnmCctb-gJdPoI";
+  const spreadsheetId = "YOUR_SPREADSHEET_ID";
   const ss = SpreadsheetApp.openById(spreadsheetId);
   const dataSheet = ss.getSheetByName("Data");
   const lastRow = dataSheet.getLastRow();

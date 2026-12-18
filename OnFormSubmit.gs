@@ -11,8 +11,8 @@ function onFormSubmit(e) {
   Utilities.sleep(2000);
 
   // --- SETTINGS ---
-  const spreadsheetId = "1oHeb_Vm2MyGo3h-pkRW9eTnd7IvgHlnmCctb-gJdPoI";
-  const sheetName = "ERP Helpline"; 
+  const spreadsheetId = "YOUR_SPREADSHEET_ID";
+  const sheetName = "Support Helpdesk"; 
   const ticketColumn = 2;     // Column B
   const storeNameColumn = 3;  // Column C
   
@@ -89,7 +89,7 @@ function onFormSubmit(e) {
           to: userEmail.trim(),
           subject: "Confirmation: Ticket ID " + ticketID + " for " + storeName,
           body: "Hello " + storeName + " Team,\n\n" +
-                "Thank you for reaching out to the ERP Helpline. Your request has been logged successfully.\n\n" +
+                "Thank you for reaching out to the Support Helpdesk. Your request has been logged successfully.\n\n" +
                 "--- TICKET SUMMARY ---\n" +
                 "Ticket ID: " + ticketID + "\n" +
                 "Store Name: " + storeName + "\n" +
@@ -98,8 +98,8 @@ function onFormSubmit(e) {
                 submissionDetails + "\n\n" +
                 "Please keep this ID for your records.\n\n" +
                 "Thanks & Regards\n" +
-                "Team ERP\n" +
-                "033 4041 5091 | 033 4530 4358\n" +
+                "Support Team\n" +
+                "+91-00000-00000\n" +
                 "Mon to Friday 11:00 - 7:00, Saturday 11:00 - 6:00"
         });
         sent = true;
@@ -112,7 +112,7 @@ function onFormSubmit(e) {
 }
 
 /**
- * SEPARATE FUNCTION: Copies data from "ERP Helpline" to "Data"
+ * SEPARATE FUNCTION: Copies data from "Support Helpdesk" to "Data"
  */
 function syncToDataSheet(ss, sourceSheet, sourceRow) {
   try {

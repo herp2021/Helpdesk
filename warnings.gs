@@ -273,7 +273,7 @@ function onChange(e) {
  * Generates a CSV backup for the "data" tab, truncated to the last row where Column B contains a value.
  */
 function createDataTabCSVBackup() {
-  var FOLDER_ID = "1w5C7hwXegd-XdEEa7s2uzu161FBs8kUU"; 
+  var FOLDER_ID = "YOUR_FOLDER_ID"; 
   
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss.getSheetByName("data");

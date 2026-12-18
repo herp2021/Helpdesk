@@ -11,27 +11,27 @@
 ✅ **Time-Based Triggers** - Office hours-aware automated processes  
 ✅ **Data Sync** - Automatically copies form data to tracking sheet  
 ✅ **Sidebar Dashboard** - Visual pending analysis interface  
-✅ **Auto Email Tracking** - Column Y auto-calculates email sent timestamp  
+✅ **Resolution Tracking** - Column Y records solved time; Column Z prevents duplicate notifications  
 
 ## Quick Start
 
 ### 📚 Documentation
 1. **[Setup Guide](./SETUP_GUIDE.md)** - Complete step-by-step setup instructions
-2. **[Trigger Configuration](./TRIGGER_SETUP.md)** - How to set up automated triggers
-3. **[Sheet Schema](./SHEET_SCHEMA.md)** - Database structure and field mappings
-4. **[Configuration](./CONFIG_TEMPLATE.js)** - Settings and customization
+2. **[Sheet Schema](./SHEET_SCHEMA.md)** - Database structure and field mappings
+3. **[Email Tracking](./MAIL_COLUMN_FORMULA.md)** - Resolution notification tracking
 
 ## Sheet Structure
 
-### Form Sheet: "Helpdesk Form"
-Columns: Timestamp | ID | Store | Your Name | Contact No. | Order No. | Issue Description | Module | Remarks
+### Form Sheet: "Support Helpdesk"
+Columns: Timestamp | Ticket ID | Store | Your Name | Contact No. | Category | Issue Details | Priority | Store Remarks
 
 ### Tracking Sheet: "Data"
-Columns: SL | Store Name | Date | Date1 | Who Called | Reference No | Reference | Module Issue | Assigned To | Status | Error Source | Remarks | Mail
+Columns: Ticket ID (currently not populated by sync) | Store | Submitted At | Date | Staff Name | Category | Issue Details | Priority | Assigned To | Status | ... | Solved At (Y) | Notification Sent (Z)
 
 **Special Columns:**
-- **Column A (SL)**: Auto-incrementing row number (formula-based)
-- **Column M (Mail)**: Auto-calculates email sent timestamp when Status = "Solved"
+- **Column Y (Solved At)**: Static timestamp written by the `onEdit` handler when status becomes Solved
+- **Column Z (Notification Sent)**: Set to `SENT` after the resolution email succeeds
+- **Column M**: Holds a context note; it is not used as a mail timestamp
 
 ## Files Overview
 
@@ -49,21 +49,21 @@ Columns: SL | Store Name | Date | Date1 | Who Called | Reference No | Reference 
 Google Form 
     ↓
     ├─→ OnFormSubmit Trigger
-    │   ├─→ Auto-sync to "Helpdesk Form" sheet
+    │   ├─→ Processes "Support Helpdesk" response row
     │   ├─→ Process and copy to "Data" sheet
     │   ├─→ Send Confirmation Email
     │   └─→ Add to tracking
     ↓
-Helpdesk Form Sheet (Form Responses)
+Support Helpdesk Sheet (Form Responses)
     ↓
 Data Sheet (Master Tracking)
-    ├─→ SL: Auto-increment formula
-    ├─→ Column M (Mail): Auto-calculated email timestamp
-    │   (When Status = "Solved" → Email sent timestamp)
+    ├─→ Column Y: Solved timestamp from onEdit
+    ├─→ Column Z: Notification sent marker
     ↓
     ├─→ StatusMonitor Trigger (Every 30 min)
-    │   ├─→ Check for "Solved" Status
-    │   └─→ Send Resolution Email
+    │   ├─→ Select Solved rows with blank Z
+    │   ├─→ Group tickets by store
+    │   └─→ Send combined resolution emails and mark Z as SENT
     ↓
 Sidebar Dashboard
     ├─→ Pending Count
@@ -77,71 +77,55 @@ Sidebar Dashboard
 
 | Column | Name | Type | Purpose | Formula/Auto |
 |--------|------|------|---------|---------------|
-| A | SL | Number | Sequential row number | =ROW()-1 or =SEQUENCE(COUNTA(A:A)-1) |
-| B | Store Name | Text | From form dropdown | Auto-synced |
-| C | Date | Date | Creation date | Auto-synced |
-| D | Date1 | Date | Additional date field | Manual |
-| E | Who Called | Text | Person submitting | Auto-synced |
-| F | Reference No | Text | Order/Req number | Auto-synced |
-| G | Reference | Text | Additional ref | Manual |
-| H | Module Issue | Text | Issue category | Auto-synced |
-| I | Assigned To | Text | Staff member | Manual |
-| J | Status | Dropdown | Pending/In Progress/Solved | Manual |
-| K | Error Source | Text | Where error originated | Manual |
-| L | Remarks | Text | Internal notes | Manual |
-| M | Mail | DateTime | Email sent timestamp | Formula: `=IF(J#="solved", IF(OFFSET(J#, 0, 5)<>"", OFFSET(J#, 0, 5), NOW()), "")` |
+| A | Ticket ID | Text | Not populated by current sync function |
+| B | Store Name | Text | Copied from form |
+| C | Submitted At | DateTime | Copied from form |
+| D | Date | Date | Formula based on Column C |
+| E | Staff Name | Text | Copied from form |
+| F | Category | Text | Copied from form |
+| G | Issue Details | Text | Form details and remarks |
+| H | Priority | Text | Copied from form |
+| I | Assigned To | Text | Manual |
+| J | Status | Dropdown | Pending/In Progress/Solved/Escalated |
+| M | Store Details Note | Note | Context note, not notification state |
+| Y | Solved At | DateTime | Static timestamp set when status changes to Solved |
+| Z | Notification Sent | Text | `SENT` after a successful resolution email |
 
-### Special Formula - Column M (Mail)
-
-```javascript
-// Auto-calculates when to send email notification
-=IF(J2="solved", IF(OFFSET(J2, 0, 5)<>"", OFFSET(J2, 0, 5), NOW()), "")
-
-// Or using MAP (for entire column):
-=MAP(J2:J2000, LAMBDA(row, IF(row="solved", IF(OFFSET(row, 0, 5)<>"", OFFSET(row, 0, 5), NOW()), "")))
-```
-
-**Logic:**
-- If Status (Column J) = "solved"
-- Check if Column O (offset +5) has a value (email sent time)
-- If yes: Show that value
-- If no: Show current timestamp (NOW())
-- If Status ≠ "solved": Empty
+There is no email timestamp formula. The status monitor checks J and Z, groups eligible rows by store, and marks successful notification rows `SENT` in Z.
 
 ## Office Hours
 
-- **Email Notifications**: 10:00 AM - 7:00 PM
-- **Dashboard Updates**: 10:00 AM - 7:00 PM
-- **Manual Edits**: Anytime (tracked with timestamps)
+- **Resolution Notifications**: 10:00 AM - 8:00 PM (project timezone)
+- **Unassigned Alerts**: 10:00 AM - 7:00 PM
+- **Manual Edits**: Anytime; Column B and solved-status edits are timestamped
 
 ## Configuration
 
 Before deploying, update these values in your scripts:
 
 - **Spreadsheet ID**: Update to your Sheet ID
-- **Sheet Names**: Match your actual sheet names
+- **Sheet Names**: Use `Support Helpdesk` and `Data`
 - **Email Recipients**: Update store email mapping
 - **Phone Numbers**: Update contact information
 - **Form Link**: https://forms.gle/
 
-See [CONFIG_TEMPLATE.js](./CONFIG_TEMPLATE.js) for details.
+Store addresses are configured in `config.gs` using `STORE_EMAIL_MAP`.
 
 ## Troubleshooting
 
 **Tickets not generating?**
-- Check that the form is linked to "Helpdesk Form" sheet
+- Check that the form is linked to "Support Helpdesk" sheet
 - Verify the onFormSubmit trigger is enabled
 - Check Apps Script execution logs
 
 **Emails not sending?**
 - Verify email addresses are correctly configured
-- Check office hours settings (10 AM - 7 PM)
+- Check the configured office hours for the relevant notification function
 - Review Apps Script error logs
 
-**Email timestamp (Column M) not updating?**
-- Ensure formula is correctly entered in Column M
-- Check that Status column (J) changes to "solved"
-- Formula requires lowercase "solved"
+**Resolution notification not sent?**
+- Check Column J is `Solved`, Column Z is blank, and `STORE_EMAIL_MAP` contains a valid address
+- Check the 10:00-20:00 project-time operating window and Apps Script execution logs
 
 **Dashboard not updating?**
 - Ensure sidebar.html and sidebar_logic.gs are in sync
@@ -152,7 +136,6 @@ See [CONFIG_TEMPLATE.js](./CONFIG_TEMPLATE.js) for details.
 
 For issues or questions, refer to:
 - [SETUP_GUIDE.md](./SETUP_GUIDE.md) for installation help
-- [TRIGGER_SETUP.md](./TRIGGER_SETUP.md) for automation setup
 - [SHEET_SCHEMA.md](./SHEET_SCHEMA.md) for data structure questions
 - Form: https://forms.gle
 

@@ -13,12 +13,12 @@ function syncStoreReplies() {
 
   // --- ADD ALL YOUR INTERNAL / TEAM / SHARED EMAILS HERE (lowercase) ---
   const INTERNAL_EMAILS = [
-    "him.erphelp@gmail.com",
-    "him.stockerp@gmail.com",
-    "erphimalaya@gmail.com"
+    "support@example.com",
+    "stock@example.com",
+    "erp.core@example.com"
     // Add your other 2 shared account emails below, e.g.:
-    // "shared1@gmail.com",
-    // "shared2@gmail.com"
+    // "shared1@example.com",
+    // "shared2@example.com"
   ];
 
   // Also include the currently executing account just in case

@@ -57,8 +57,8 @@ Skip this - Google Forms adds it by default.
 2. **Question title**: "Select Your Store"
 3. **Question type**: Multiple choice (dropdown)
 4. **Options**: Add these stores:
-   - Store A
-   - Store B
+   - Store 01 - North
+   - Store 02 - South
    - Store C
    - Store D
    - Store E
@@ -174,8 +174,8 @@ If you already have your "Helpdesk Form" sheet:
 1. In Google Form, click **"Preview"** (eye icon, top right)
 2. Fill out all fields:
    - Your Name: "Test User"
-   - Contact: "9876543210"
-   - Store: "Store A"
+   - Contact: "+91-00000-00000"
+   - Store: "Store 01 - North"
    - Order No.: "TEST001"
    - Issue: "Test issue description"
    - Module: "Technical"
@@ -192,8 +192,8 @@ If you already have your "Helpdesk Form" sheet:
 **Expected columns in the sheet:**
 - Column A: Timestamp (auto-filled by form)
 - Column B: Your Name ("Test User")
-- Column C: Your Contact No. ("9876543210")
-- Column D: Select Your Store ("Store A")
+- Column C: Your Contact No. ("+91-00000-00000")
+- Column D: Select Your Store ("Store 01 - North")
 - Column E: ERP Order No. / Requisition No. ("TEST001")
 - Column F: Issue Description ("Test issue...")
 - Column G: Choose Module ("Technical")
@@ -361,9 +361,9 @@ The form automatically creates columns, but the names might not match exactly. Y
 **User submits form:**
 ```
 Form Fields:
-  Your Name: "John Doe"
-  Your Contact No.: "9876543210"
-  Select Your Store: "Store A"
+  Your Name: "Contact 1"
+  Your Contact No.: "+91-00000-00000"
+  Select Your Store: "Store 01 - North"
   ERP Order No.: "ORD001"
   Issue Description: "Printer not working"
   Choose Module: "Hardware"
@@ -375,9 +375,9 @@ Form Fields:
 Helpdesk Form sheet, Row 2:
   A: 2026-06-17 10:30:45 (Timestamp)
   B: 1 (ID)
-  C: Store A
-  D: John Doe
-  E: 9876543210
+  C: Store 01 - North
+  D: Contact 1
+  E: +91-00000-00000
   F: ORD001
   G: Printer not working
   H: Hardware
@@ -388,9 +388,9 @@ Helpdesk Form sheet, Row 2:
 ```
 Data sheet, Row 2:
   A: 1 (SL)
-  B: Store A
+  B: Store 01 - North
   C: 2026-06-17 (Date)
-  E: John Doe (Who Called)
+  E: Contact 1 (Who Called)
   F: ORD001 (Reference No)
   H: Hardware (Module Issue)
   J: Pending (Status - default)
